@@ -1,12 +1,12 @@
 {
   "spec": {
-    "version": "1.0.35",
-    "lastModified": "2026-07-15",
+    "version": "1.0.37",
+    "lastModified": "2026-10-08",
     "url": "https://theupdateframework.github.io/specification/latest/",
     "editors": [
       "Justin Cappos (NYU)",
       "Trishank Karthik Kuppusamy (Apple)",
-      "Joshua Lock (Verizon)",
+      "Joshua Lock (University of Lincoln)",
       "Marina Moore (Edera)",
       "Lukas Pühringer (Eclipse)"
     ],
@@ -550,7 +550,7 @@
     {
       "tap": 21,
       "title": "ML-DSA signing scheme for TUF metadata",
-      "status": "Draft",
+      "status": "Accepted",
       "url": "https://github.com/theupdateframework/taps/blob/master/tap21.md",
       "summary": "Adds a post-quantum signing scheme based on NIST FIPS 204 ML-DSA (Module-Lattice DSA, formerly Dilithium), with an application-level pre-hashing protocol so large TUF metadata can be signed by HSMs that require pure-mode signing.",
       "dependencies": [],
@@ -923,9 +923,10 @@
       "tapSupport": [
         {"tap": 12, "level": "full"},
         {"tap": 15, "level": "partial", "notes": "SuccinctRoles in the Metadata API and resolved by ngclient during target search, but all succinct bins are hardcoded terminating (_payload.py get_roles_for_target) whereas TAP 15 makes them non-terminating by default"},
-        {"tap": 17, "level": "partial", "notes": "DSSE experimental"}
+        {"tap": 17, "level": "partial", "notes": "DSSE experimental"},
+        {"tap": 21, "level": "full", "notes": "Verification via securesystemslib SSlibKey (ml-dsa-44/1, -65/1, -87/1), added in securesystemslib 1.5.0 and in the default verifier set from 1.6.0. Needs cryptography >= 48. Passes tuf-conformance test_mldsa_keytype_and_scheme"}
       ],
-      "notes": "Reference implementation. TAP 15 succinct_roles is a pre-standard extension: terminating-only, and upstream documents that the metadata it emits is rejected by spec-compliant clients"
+      "notes": "Reference implementation. TAP 15 succinct_roles is a pre-standard extension: terminating-only, and upstream documents that the metadata it emits is rejected by spec-compliant clients. TAP 21 ML-DSA needs securesystemslib >= 1.6.0 (or 1.5.x with the verifier registered) and cryptography >= 48"
     },
     {
       "id": "go-tuf-v2",
@@ -935,11 +936,13 @@
       "status": "active",
       "tier": "core",
       "specVersion": "1.0",
+      "conformancePercent": 98,
       "tapSupport": [
         {"tap": 4, "level": "full"},
-        {"tap": 15, "level": "partial", "notes": "SuccinctRoles in metadata/types.go and resolved during target search, but GetRolesForTarget hardcodes Terminating: true whereas TAP 15 makes succinct bins non-terminating by default"}
+        {"tap": 15, "level": "partial", "notes": "SuccinctRoles in metadata/types.go and resolved during target search, but GetRolesForTarget hardcodes Terminating: true whereas TAP 15 makes succinct bins non-terminating by default"},
+        {"tap": 21, "level": "full", "notes": "go-tuf PR #780, released in v2.5.0: ml-dsa keytype with ml-dsa-44/1, -65/1, -87/1 schemes in metadata/keys.go. Passes tuf-conformance test_mldsa_keytype_and_scheme (not in go-tuf.xfails)"}
       ],
-      "notes": "Same TAP 15 terminating deviation as python-tuf, reached independently"
+      "notes": "Same TAP 15 terminating deviation as python-tuf, reached independently. TAP 21 ML-DSA from v2.5.0, which requires Go 1.27"
     },
     {
       "id": "tuf-js",
@@ -949,7 +952,7 @@
       "status": "active",
       "tier": "core",
       "specVersion": "1.0",
-      "conformancePercent": 99,
+      "conformancePercent": 100,
       "tapSupport": [],
       "notes": "npm package for Node.js ecosystem"
     },
@@ -1038,7 +1041,7 @@
       "status": "active",
       "tier": "sigstore",
       "specVersion": "1.0",
-      "conformancePercent": 80,
+      "conformancePercent": 76,
       "tapSupport": [],
       "notes": "TUF for trust root distribution only"
     },
@@ -1050,6 +1053,7 @@
       "status": "active",
       "tier": "sigstore",
       "specVersion": "1.0",
+      "conformancePercent": 100,
       "tapSupport": [],
       "notes": "TUF client in sigstore"
     },
@@ -1062,8 +1066,10 @@
       "tier": "sigstore",
       "specVersion": "1.0",
       "conformancePercent": 100,
-      "tapSupport": [],
-      "notes": "Native TUF client in its own sigstore-tuf crate; fully conformant with the 1.x spec but implements no TAP mechanisms"
+      "tapSupport": [
+        {"tap": 21, "level": "full", "notes": "sigstore-rust PR #142 (tuf, crypto: Support ML-DSA), released by sigstore-tuf 0.13.0. conformance.xfails is empty, so test_mldsa_keytype_and_scheme passes"}
+      ],
+      "notes": "Native TUF client in its own sigstore-tuf crate; fully conformant with the 1.x spec. Supports TAP 21 ML-DSA signatures and no other TAP mechanisms"
     },
     {
       "id": "notary",

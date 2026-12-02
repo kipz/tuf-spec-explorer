@@ -54,7 +54,7 @@ All TAP and constraint data lives in [`src/tuf-spec-data.json`](src/tuf-spec-dat
 
 ```
 SpecData
-├── spec              # Base TUF spec metadata (v1.0.35)
+├── spec              # Base TUF spec metadata (v1.0.37)
 │   ├── roles         # root, targets, snapshot, timestamp
 │   ├── attacks[]     # Attacks TUF mitigates
 │   └── constraints{} # 13 base spec constraints (C-KEYID, C-DELEG, C-POUF, etc.)
@@ -136,7 +136,7 @@ When TAPs are toggled in the UI, constraints are resolved as follows:
 
 The data model was constructed by analyzing the following primary sources:
 
-- [TUF Specification v1.0.35](https://theupdateframework.github.io/specification/latest/) — the base constraints and role definitions
+- [TUF Specification v1.0.37](https://theupdateframework.github.io/specification/latest/) — the base constraints and role definitions
 - [TAP repository](https://github.com/theupdateframework/taps) — individual TAP documents:
   - [TAP 6](https://github.com/theupdateframework/taps/blob/master/tap6.md) — Include Specification Version in Metadata (incorporated)
   - [TAP 9](https://github.com/theupdateframework/taps/blob/master/tap9.md) — Mandatory Metadata Signing Schemes (incorporated)

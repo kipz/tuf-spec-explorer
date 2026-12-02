@@ -1,7 +1,7 @@
 {
   "_meaning": "Hashes of the upstream TAP bodies as of the refresh that wrote this file. A later run compares against them to say which TAPs changed. This records which revisions were looked at \u2014 it is not a claim that every derived field was re-derived from scratch. The 'note' field, when present, says what that refresh actually verified and what it did not.",
-  "tapsCommit": "8b22d9c5846684e1c327fd7c9093a8c635adb863",
-  "specCommit": "743c8a026b6edeaa5e64d247c68a31dc9786b5b2",
+  "tapsCommit": "21efd9762c6bae5c6f61199d1fce7756c9dd18d2",
+  "specCommit": "e2bc7d83d0740aaae8dd7133dd4f237ce3d86b16",
   "taps": {
     "1": "7e761870c71ad8c346a273fa906d70c8fa3139a8c53c978386d4ee1aafea0612",
     "2": "1771c8a02fdc0d3a2879d8529e46758db19a125cfee5d052468c51cd833e665d",
@@ -23,7 +23,7 @@
     "18": "82a739e25e26ee6255bc2f63c0df9ddd07fbbfcb8361876ef730c58f7ce3825c",
     "19": "a0a509bca3b6831e9ea46802944b3582895947bbd5c40d8931dea925b5207b45",
     "20": "593b9085aa3654b45983dd9c133b80d55fa54f59d7bb6ac5947cf68bc321169f",
-    "21": "cb50c766c62f6eac4097748a57ea92d4aefa7b96b322d401268b8d3e2a62cdac"
+    "21": "0e62f9af9e8f5b9b9feb450e01b3537f8d652a0570b46cb4a9276fe552bbe025"
   },
-  "note": "Refresh of 2026-08-05. Verified against these TAP revisions: securityImpact.mitigates are all spec.attacks members; declared dependencies all traceable to their TAP body; requiresMajorBump agrees with every TAP's Backwards Compatibility section (15/15); every snake_case identifier quoted in constraintChanges appears in its TAP body; all 9 relaxed/removed base-constraint changes carry before+after with before echoing the base text. NOT re-derived from scratch: the semantic content of constraintChanges, the 42 tapInteractions, and the tapSupport matrix beyond python-tuf and go-tuf v2 TAP 15."
+  "note": "Refresh of 2026-12-02 (spec 1.0.35 -> 1.0.37, taps 21efd97). Spec: diffed tuf-spec.md v1.0.35..e2bc7d8 by hand; changes to file-formats-root/targets are editorial (THRESHOLD defined once, KEYID link targets), so C-THRESH, C-BINS, C-DELEG text unchanged. The one semantic change (#327: target search skips a role only if already on the current delegation path) is in update-targets, which no base constraint cites. TAP 21: status Draft -> Accepted; body diff adds Backwards Compatibility (agrees with requiresMajorBump false), reference implementations and typo fixes; constraintChanges, dependencies and securityImpact sections unchanged, so not re-derived. tapSupport TAP 21 added for python-tuf, go-tuf-v2 and sigstore-rust from released code plus passing tuf-conformance test_mldsa_keytype_and_scheme; tuf-js left out (ML-DSA only in an unreleased changeset). Conformance percentages updated from the report of 2026-12-02. NOT re-checked: other TAPs' derived fields, the 42 tapInteractions (none added for TAP 21), and tapSupport beyond TAP 21."
 }
