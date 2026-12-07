@@ -5,7 +5,7 @@ description: Review a pull request against the security invariants in the TUF th
 
 # Review a TUF change against the threat model
 
-The catalogue `threat-model/tuf-threat-model.json` lists security invariants for TUF, grouped by area: `ROOT` (keys, thresholds, root rotation), `DELEG` (delegations and target resolution), `FRESH` (versions, expiry, rollback, freshness) and `REPO` (downloads, mirrors, metadata parsing, repository tooling). This skill reads a PR diff and says, for each invariant in force, whether the change holds it, violates it, or is not assessed. It reads the catalogue only. It never edits it.
+The catalogue `threat-model/tuf-threat-model.json` lists security invariants for TUF, grouped by area: `ROOT` (keys, thresholds, root rotation), `DELEG` (delegations and target resolution), `FRESH` (versions, expiry, rollback, freshness) and `REPO` (downloads, mirrors, metadata parsing, repository tooling). This skill reads a PR diff and says, for each invariant in force for the PR's scope, whether the change holds it, violates it, or is not assessed. It reads the catalogue only. It never edits it.
 
 Read `threat-model/README.md` for the ID and review-state formats if you have not seen them.
 
@@ -51,7 +51,9 @@ Only TAPs 3, 4, 5, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21 can be select
 
 ### 4. Load the invariants in force
 
-Apply this rule to the catalogue. It is the rule `resolveInvariants` in `src/threat-model/resolve.ts` implements; this text does not depend on the TypeScript.
+First keep only the invariants whose `scope` list includes the scope from step 2. A `spec` PR is judged against invariants that list `spec`, a `client` PR against those that list `client`, and so on. An invariant outside the PR's scope gets no row; do not list it as not assessed.
+
+Then apply this rule to what remains. It is the rule `resolveInvariants` in `src/threat-model/resolve.ts` implements; this text does not depend on the TypeScript.
 
 - An invariant with no `introducedBy` is in force at baseline.
 - An invariant with `introducedBy` is in force only when a selected TAP has an `added` effect for it. Otherwise leave it out of the table.
@@ -77,6 +79,7 @@ Rules:
 - Never give "violated" for something the diff does not change and the PR did not introduce. Mention it under "Uncovered changes" instead if it matters.
 - If an invariant's `review.state` is `disputed`, say "disputed" in the evidence column with the reviewer's note before any verdict, because a reviewer disagrees with the invariant itself. `unreviewed` and `reviewed` need no special handling beyond showing the state.
 - Do not make up invariant IDs. Every ID in the output comes from the catalogue.
+- The verdict must agree with its evidence cell. If the evidence says the requirement is weakened, missing or broken, the verdict cannot be "holds"; if the evidence says the code enforces it, the verdict cannot be "violated". When they disagree, give "not assessed" and state the concern in the evidence cell.
 - Keep verdicts per invariant. Do not summarise the PR as "secure".
 
 ### 6. Report

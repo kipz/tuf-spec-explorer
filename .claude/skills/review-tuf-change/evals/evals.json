@@ -31,6 +31,10 @@
         {
           "id": "shows-review-status",
           "text": "The table shows the review status (unreviewed) for each invariant listed"
+        },
+        {
+          "id": "verdict-matches-evidence",
+          "text": "No holds verdict has evidence saying the requirement is weakened, missing or broken"
         }
       ]
     },
@@ -114,6 +118,10 @@
         {
           "id": "taps-baseline",
           "text": "States that no TAPs were selected (baseline only) or names the source of any TAPs it used"
+        },
+        {
+          "id": "scope-filter",
+          "text": "Lists no invariant whose scope omits spec (for example INV-FRESH-05 or INV-DELEG-01, which are client only)"
         }
       ]
     },

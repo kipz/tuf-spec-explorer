@@ -25,7 +25,7 @@ Say so if `src/tuf-spec-data.json` was read.
 
 ## 3. Invariant table
 
-Use the heading `## Invariants`. One row per invariant in force, every one listed individually, ordered by ID, including `not assessed` ones. Do not merge rows or put anything other than an invariant ID in the ID column.
+Use the heading `## Invariants`. One row per invariant in force whose `scope` includes the PR's scope, every one listed individually, ordered by ID, including `not assessed` ones. Do not merge rows or put anything other than an invariant ID in the ID column.
 
 | ID | Verdict | Evidence | Review status |
 | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ Use the heading `## Invariants`. One row per invariant in force, every one liste
 - Verdict is exactly `holds`, `violated` or `not assessed`.
 - Evidence for `holds` and `violated` is `file:line` and a quote. `not assessed` gives a short reason or nothing.
 - A suspicion you did not verify is `not assessed`, with the suspicion stated in the evidence cell.
+- The verdict agrees with its evidence. Evidence that the requirement is weakened or missing never sits beside `holds`; a mismatch is `not assessed` with the concern stated.
 - Review status is the invariant's `review.state`: `unreviewed`, `reviewed` or `disputed`. For `disputed`, add the note to the evidence cell.
 - A conflict between effects is reported in the evidence cell with the effect IDs.
 - If a TAP effect removed or replaced an invariant, add a line after the table: `Out of force: INV-X-NN (removed by EFF-NN)`.
