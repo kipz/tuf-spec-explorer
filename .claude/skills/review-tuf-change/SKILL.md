@@ -68,8 +68,8 @@ Use the invariant's `statement`, or the wording the winning effect gives, as the
 For each invariant in force, decide one verdict:
 
 - **not assessed** is the default. Use it when the diff does not touch the code or text the invariant is about. Most invariants for most PRs get this verdict.
-- **holds** needs evidence: a quote from the diff or from the surrounding file (`gh api` or `gh pr diff` output) with `file:line`, showing the code or text that enforces the invariant after the change. Without a quote, the verdict is "not assessed".
-- **violated** needs evidence of what the change does that the invariant forbids, again with `file:line` and a quote. For a spec or TAP change, a violation is wording that permits what the invariant forbids, or removes a requirement it states. State which part of the invariant statement is broken.
+- **holds** needs a quote with `file:line` from the diff or the file at the PR's head commit, showing the code or text that enforces the invariant after the change. The quote must be in, or directly next to, a changed hunk. An invariant whose text or code the diff does not touch is "not assessed", even when the file contains text that satisfies it.
+- **violated** needs evidence you read in the diff or in the file at the PR's head commit, with `file:line` and a quote, showing what the change does that the invariant forbids. For a spec or TAP change, a violation is wording that permits what the invariant forbids, or removes a requirement it states. State which part of the invariant statement is broken. A suspicion you did not verify by reading the code or text (for example an argument about how other code calls this code) is "not assessed", with the suspicion stated in the evidence cell.
 
 Rules:
 
@@ -81,7 +81,7 @@ Rules:
 
 ### 6. Report
 
-Produce the output in `references/verdict-format.md`. List every changed file or hunk that no invariant in force covers under "Uncovered changes".
+Produce the output in `references/verdict-format.md`, with exactly the headings it defines and no Notes section. List every changed file or hunk that no invariant in force covers under "Uncovered changes".
 
 ## Limits
 

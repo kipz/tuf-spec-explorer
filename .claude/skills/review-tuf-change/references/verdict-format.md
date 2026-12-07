@@ -25,22 +25,28 @@ Say so if `src/tuf-spec-data.json` was read.
 
 ## 3. Invariant table
 
-One row per invariant in force. Order by ID. Rows with "not assessed" may be collapsed into a single line listing their IDs when there are more than ten, but violated and holds rows are always listed in full.
+Use the heading `## Invariants`. One row per invariant in force, every one listed individually, ordered by ID, including `not assessed` ones. Do not merge rows or put anything other than an invariant ID in the ID column.
 
 | ID | Verdict | Evidence | Review status |
 | --- | --- | --- | --- |
-| INV-ROOT-01 | violated | `tuf/client/updater.py:1406` `validated = validated + 1` counts every valid signature, so one key signing twice meets a threshold of 2 | unreviewed |
-| INV-FRESH-01 | not assessed | diff does not touch timestamp handling | unreviewed |
+| INV-AREA-01 | violated | `lib/example.py:42` `if count > 0:` accepts a zero count, which the invariant forbids | unreviewed |
+| INV-AREA-02 | holds | `lib/example.py:58` `reject_if_expired(meta, start)` is in the changed hunk | reviewed |
+| INV-AREA-03 | not assessed | diff does not touch this area | unreviewed |
 
 - Verdict is exactly `holds`, `violated` or `not assessed`.
 - Evidence for `holds` and `violated` is `file:line` and a quote. `not assessed` gives a short reason or nothing.
+- A suspicion you did not verify is `not assessed`, with the suspicion stated in the evidence cell.
 - Review status is the invariant's `review.state`: `unreviewed`, `reviewed` or `disputed`. For `disputed`, add the note to the evidence cell.
 - A conflict between effects is reported in the evidence cell with the effect IDs.
-- If a TAP effect removed or replaced an invariant, list it after the table: `Out of force: INV-X-NN (removed by EFF-NN)`.
+- If a TAP effect removed or replaced an invariant, add a line after the table: `Out of force: INV-X-NN (removed by EFF-NN)`.
 
 ## 4. Uncovered changes
 
-A list of files or hunks that no invariant in force covers, one line each with a reason. Write "None" if the invariants cover the whole diff.
+Use the heading `## Uncovered changes`, always present. List files or hunks that no invariant in force covers, one line each with a reason. Write `None` if the invariants cover the whole diff.
+
+## No other sections
+
+The output has the scope line, the TAPs line, `## Invariants` and `## Uncovered changes`, and nothing else. There is no Notes section. Put a caveat in the evidence cell of the invariant it concerns.
 
 ## Out of scope
 
