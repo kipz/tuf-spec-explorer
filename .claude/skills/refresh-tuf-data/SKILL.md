@@ -38,7 +38,7 @@ python3 .claude/skills/refresh-tuf-data/scripts/scrape_sources.py
 The script shallow-clones (or fast-forwards) the TAP, specification and
 tuf-conformance repos into `.claude/skills/refresh-tuf-data/.cache/`, extracts the
 scrapeable facts, and prints a drift report in five groups: base spec, TAP inventory,
-TAP bodies, implementations and repo docs. It writes the parsed upstream facts to
+TAP bodies, implementations and repo docs, plus a sixth group, `Threat model (threat-model/)`, when `threat-model/tuf-threat-model.json` exists. It writes the parsed upstream facts to
 `.cache/out/upstream.json` and the report to `.cache/out/drift.json`.
 
 Two of its checks are worth knowing about because they answer questions that otherwise
@@ -51,6 +51,13 @@ from the data and one whose `conformancePercent` was never recorded.
 
 The report ends with a "Not checked" section. Read it — it is the accurate statement of
 what a clean report does and does not prove.
+
+The threat model group checks every citation in the catalogue. Each citation stores a SHA-256 of the
+section it cites, and the script reports, naming the owning entity's id, a citation whose text changed,
+whose section is missing, that has no hash yet, or whose source extracted no sections at all.
+`--write-catalogue-hashes threat-model/tuf-threat-model.json` fills the hash on every citation from the
+current text. Write hashes when you create a citation, and again at review once you have re-read the
+cited text, because a fresh hash records that the entity matches the text as it is now.
 
 Useful flags: `--offline` reuses the cached clones, `--data`/`--readme` point at
 different files, and `--json` emits the report only.

@@ -289,6 +289,36 @@ def split_spec_sections(text: str) -> dict[str, str]:
     return sections
 
 
+def split_tap_sections(text: str) -> dict[str, str]:
+    """Map each Markdown heading's text to the body up to the next heading, so a
+    catalogue citation can be hashed and re-checked per section."""
+    sections: dict[str, str] = {}
+    current: str | None = None
+    lines: list[str] = []
+    in_fence = False
+
+    def flush() -> None:
+        if current is not None:
+            body = re.sub(r"\s+", " ", " ".join(lines)).strip()
+            sections[current] = f"{sections[current]} {body}".strip() if current in sections else body
+
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        heading = None if in_fence else re.match(r"^#+\s+(.*\S)\s*$", line)
+        if heading:
+            flush()
+            current, lines = heading.group(1).strip(), []
+        else:
+            lines.append(line)
+    flush()
+    return sections
+
+
+def section_hash(body: str) -> str:
+    return hashlib.sha256(re.sub(r"\s+", " ", body).strip().encode("utf-8")).hexdigest()
+
+
 def spec_section_diff(spec_dir: Path, from_version: str, offline: bool) -> dict[str, object]:
     """Diff tuf-spec.md between the version the data records and the current
     checkout, per section. Answers the question a version bump raises: did any
@@ -633,6 +663,75 @@ def check_spec_sections(data: dict, diff: dict) -> Report:
     return report
 
 
+THREAT_MODEL_GROUP = "Threat model (threat-model/)"
+CATALOGUE_COLLECTIONS = ("attackers", "threats", "invariants", "effects")
+
+
+def iter_citations(catalogue: dict):
+    for collection in CATALOGUE_COLLECTIONS:
+        for entity in catalogue.get(collection, []):
+            for citation in entity.get("source", []):
+                yield entity.get("id", "?"), citation
+
+
+def cited_text(
+    citation: dict, spec_sections: dict[str, str], tap_sections: dict[int, dict[str, str]]
+) -> tuple[str | None, str | None]:
+    """Return (text, problem). Exactly one is None."""
+    if citation.get("kind") == "spec":
+        if not spec_sections:
+            return None, "extraction failure (no spec sections were extracted)"
+        anchor = citation.get("anchor", "")
+        if anchor not in spec_sections:
+            return None, f"section missing (spec anchor {anchor!r})"
+        return spec_sections[anchor], None
+    tap = citation.get("tap")
+    if not tap_sections.get(tap):
+        return None, f"extraction failure (no sections were extracted for TAP {tap})"
+    section = citation.get("section", "")
+    if section not in tap_sections[tap]:
+        return None, f"section missing (TAP {tap} section {section!r})"
+    return tap_sections[tap][section], None
+
+
+def check_catalogue(
+    catalogue: dict, spec_sections: dict[str, str], tap_sections: dict[int, dict[str, str]]
+) -> Report:
+    """Every citation's stored hash must match the text it cites now. An empty
+    extraction is a failure, never a clean result."""
+    report = Report()
+    for entity_id, citation in iter_citations(catalogue):
+        label = (
+            f"spec {citation.get('anchor')!r}"
+            if citation.get("kind") == "spec"
+            else f"TAP {citation.get('tap')} {citation.get('section')!r}"
+        )
+        text, problem = cited_text(citation, spec_sections, tap_sections)
+        if problem:
+            report.add(THREAT_MODEL_GROUP, f"{entity_id}: {label}: {problem}")
+        elif not citation.get("hash"):
+            report.add(THREAT_MODEL_GROUP, f"{entity_id}: {label}: not yet hashed")
+        elif citation["hash"] != section_hash(text):
+            report.add(
+                THREAT_MODEL_GROUP,
+                f"{entity_id}: {label}: cited text changed since it was hashed, re-read the section",
+            )
+    return report
+
+
+def write_catalogue_hashes(
+    catalogue: dict, spec_sections: dict[str, str], tap_sections: dict[int, dict[str, str]]
+) -> int:
+    count = 0
+    for entity_id, citation in iter_citations(catalogue):
+        text, problem = cited_text(citation, spec_sections, tap_sections)
+        if problem:
+            raise ParseError(f"cannot hash a citation of {entity_id}: {problem}")
+        citation["hash"] = section_hash(text)
+        count += 1
+    return count
+
+
 def check_readme_tap_titles(readme: str, upstream_taps: list[dict]) -> Report:
     """The appendix labels each TAP link with a description. Those labels are
     hand-written paraphrases and drift from the real titles unnoticed, because
@@ -747,6 +846,12 @@ def main() -> int:
         "--provenance-note",
         help="what was actually verified in this refresh, recorded alongside the hashes",
     )
+    parser.add_argument(
+        "--write-catalogue-hashes",
+        type=Path,
+        metavar="PATH",
+        help="fill the hash of every citation in the threat model catalogue at PATH, in place",
+    )
     parser.add_argument("--json", action="store_true", help="print the drift report as JSON")
     args = parser.parse_args()
 
@@ -845,6 +950,27 @@ def main() -> int:
             for message in messages:
                 report.add(group, message)
 
+    tap_sections = {
+        t["tap"]: split_tap_sections(Path(t["path"]).read_text(encoding="utf-8", errors="replace"))
+        for t in taps
+    }
+    spec_sections = split_spec_sections(spec_text)
+    catalogue_path = args.write_catalogue_hashes or repo_root / "threat-model" / "tuf-threat-model.json"
+    if args.write_catalogue_hashes and not catalogue_path.exists():
+        raise ParseError(f"catalogue not found: {catalogue_path}")
+    if catalogue_path.exists():
+        catalogue = json.loads(catalogue_path.read_text())
+        if args.write_catalogue_hashes:
+            hashed = write_catalogue_hashes(catalogue, spec_sections, tap_sections)
+            catalogue_path.write_text(
+                json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n"
+            )
+            subprocess.run(["npx", "prettier", "--write", str(catalogue_path)], check=True, cwd=repo_root)
+            print(f"hashed {hashed} citation(s) in {catalogue_path}")
+        for group, messages in check_catalogue(catalogue, spec_sections, tap_sections).groups.items():
+            for message in messages:
+                report.add(group, message)
+
     (out_dir / "drift.json").write_text(json.dumps(report.groups, indent=2) + "\n")
 
     if args.write_provenance:
@@ -876,6 +1002,7 @@ def main() -> int:
         "bodies": "TAP bodies (derived analysis may be stale)",
         "implementations": "Implementations (implementations[])",
         "docs": "Repo docs (README.md)",
+        THREAT_MODEL_GROUP: "Threat model (threat-model/tuf-threat-model.json citations)",
     }
     print(f"taps@{taps_commit[:8]}  specification@{spec_commit[:8]}", end="")
     print(f"  tuf-conformance@{conf_commit[:8]}" if conf_commit else "  tuf-conformance@unavailable")
@@ -884,7 +1011,7 @@ def main() -> int:
     if report.count == 0:
         print("No drift detected in the fields this script checks.\n")
     else:
-        for group in ("spec", "taps", "bodies", "implementations", "docs"):
+        for group in ("spec", "taps", "bodies", "implementations", "docs", THREAT_MODEL_GROUP):
             messages = report.groups.get(group)
             if not messages:
                 continue

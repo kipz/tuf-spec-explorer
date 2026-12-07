@@ -26,6 +26,7 @@ from scrape_sources import (  # noqa: E402
     OWNED_MARKER,
     ParseError,
     Report,
+    check_catalogue,
     check_conformance,
     check_drift,
     check_readme_counts,
@@ -38,7 +39,9 @@ from scrape_sources import (  # noqa: E402
     parse_spec_metadata,
     parse_tap_header,
     repo_identity,
+    section_hash,
     split_spec_sections,
+    split_tap_sections,
     sync_repo,
     validate_upstream,
 )
@@ -639,6 +642,133 @@ class ReadmeTapTitleTest(unittest.TestCase):
 
     def test_unknown_tap_numbers_are_skipped(self):
         self.assertEqual(check_readme_tap_titles(self.link(99, "Whatever"), self.UPSTREAM).groups, {})
+
+
+TAP21_MD = """# Abstract
+Some abstract.
+
+# Motivation
+Why.
+
+# Specification
+Main text.
+
+## TUF metadata parameters:
+Parameters here.
+
+# Security Analysis
+Analysis text.
+"""
+
+
+class SplitTapSectionsTests(unittest.TestCase):
+    def test_split_tap_sections_headings(self):
+        sections = split_tap_sections(TAP21_MD)
+        self.assertEqual(
+            list(sections),
+            ["Abstract", "Motivation", "Specification", "TUF metadata parameters:", "Security Analysis"],
+        )
+        self.assertEqual(sections["Specification"], "Main text.")
+        self.assertEqual(sections["TUF metadata parameters:"], "Parameters here.")
+
+    def test_hash_lines_inside_code_fences_are_not_headings(self):
+        text = "# Specification\n```\n# not a heading\n```\nafter\n"
+        self.assertEqual(list(split_tap_sections(text)), ["Specification"])
+
+
+class SectionHashTests(unittest.TestCase):
+    def test_section_hash_ignores_whitespace_runs(self):
+        self.assertEqual(section_hash("a  b\n\nc"), section_hash(" a b c "))
+        self.assertRegex(section_hash("x"), r"^[0-9a-f]{64}$")
+
+    def test_section_hash_changes_with_text(self):
+        self.assertNotEqual(section_hash("a b"), section_hash("a c"))
+
+
+class CheckCatalogueTests(unittest.TestCase):
+    SPEC = {"anchor-a": "spec text"}
+    TAPS = {21: {"Security Analysis": "tap text"}}
+
+    def catalogue(self, citation):
+        return {"invariants": [{"id": "INV-1", "source": [citation]}]}
+
+    def spec_citation(self, **kw):
+        return {"kind": "spec", "anchor": "anchor-a", "excerpt": "e", **kw}
+
+    def tap_citation(self, **kw):
+        return {"kind": "tap", "tap": 21, "section": "Security Analysis", "excerpt": "e", **kw}
+
+    def messages(self, catalogue, spec=None, taps=None):
+        report = check_catalogue(
+            catalogue, self.SPEC if spec is None else spec, self.TAPS if taps is None else taps
+        )
+        return report.groups.get("Threat model (threat-model/)", [])
+
+    def test_clean_when_hashes_match(self):
+        cat = {
+            "invariants": [
+                {
+                    "id": "INV-1",
+                    "source": [
+                        self.spec_citation(hash=section_hash("spec text")),
+                        self.tap_citation(hash=section_hash("tap text")),
+                    ],
+                }
+            ]
+        }
+        self.assertEqual(self.messages(cat), [])
+
+    def test_check_catalogue_flags_changed_section(self):
+        cat = self.catalogue(self.tap_citation(hash=section_hash("old text")))
+        msgs = self.messages(cat)
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("INV-1", msgs[0])
+        self.assertIn("changed", msgs[0])
+
+    def test_check_catalogue_flags_missing_section(self):
+        cat = self.catalogue(self.spec_citation(anchor="gone", hash=section_hash("x")))
+        msgs = self.messages(cat)
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("INV-1", msgs[0])
+        self.assertIn("section missing", msgs[0])
+
+    def test_check_catalogue_flags_missing_hash(self):
+        msgs = self.messages(self.catalogue(self.spec_citation()))
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("INV-1", msgs[0])
+        self.assertIn("not yet hashed", msgs[0])
+
+    def test_check_catalogue_empty_extraction_is_failure(self):
+        cat = self.catalogue(self.tap_citation(hash=section_hash("tap text")))
+        msgs = self.messages(cat, taps={21: {}})
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("extraction failure", msgs[0])
+        self.assertNotIn("section missing", msgs[0])
+
+    def test_check_catalogue_empty_spec_extraction_is_failure(self):
+        cat = self.catalogue(self.spec_citation(hash=section_hash("spec text")))
+        msgs = self.messages(cat, spec={})
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("extraction failure", msgs[0])
+
+    def test_tap_absent_from_extraction_is_failure(self):
+        cat = self.catalogue(self.tap_citation(hash=section_hash("tap text")))
+        msgs = self.messages(cat, taps={})
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("extraction failure", msgs[0])
+
+    def test_entities_without_source_are_skipped(self):
+        cat = {"attackPaths": [{"id": "AP-1"}], "invariants": [{"id": "INV-1", "source": []}]}
+        self.assertEqual(self.messages(cat), [])
+
+    def test_names_owning_entity_in_each_collection(self):
+        cat = {
+            "attackers": [{"id": "ATK-1", "source": [self.spec_citation()]}],
+            "effects": [{"id": "EFF-1", "source": [self.spec_citation()]}],
+        }
+        text = "\n".join(self.messages(cat))
+        self.assertIn("ATK-1", text)
+        self.assertIn("EFF-1", text)
 
 
 if __name__ == "__main__":
