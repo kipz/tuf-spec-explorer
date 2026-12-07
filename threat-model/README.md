@@ -37,4 +37,4 @@ Every entity except attack paths has a non-empty `source` list of citations.
 | `spec` | `anchor`, `excerpt`, optional `hash` | A section of the TUF specification at `specCommit`. |
 | `tap` | `tap`, `section`, `excerpt`, optional `hash` | A section of a TAP at `tapsCommit`. |
 
-`excerpt` is the quoted text. `hash`, when present, is the lowercase hex SHA-256 of the excerpt (64 characters).
+`excerpt` is a verbatim quote from the cited section. `hash`, when present, is the lowercase hex SHA-256 of the whole cited section's text with whitespace runs collapsed (64 characters). The refresh skill writes it with `scrape_sources.py --write-catalogue-hashes` and reports any citation whose section has changed since.
