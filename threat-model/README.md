@@ -1,0 +1,38 @@
+# TUF threat model catalogue
+
+`tuf-threat-model.json` holds attackers, threats, attack paths, invariants and TAP effects for the TUF specification. `schema.json` is a JSON Schema (draft 2020-12) of the same format for external consumers. The explorer validates the file with `src/threat-model/validate.ts`, which is the authority where the two differ.
+
+## IDs
+
+IDs are unique across all entity types, including effects. They are never reused.
+
+| Entity | Pattern | Example |
+| --- | --- | --- |
+| Attacker | `ATK-<name>` | `ATK-NETWORK` |
+| Threat | `THR-<name>` | `THR-ROLLBACK` |
+| Attack path | `AP-<name>` | `AP-ROOT-ROLLBACK` |
+| Invariant | `INV-<area>-<n>` | `INV-ROOT-1` |
+| Effect | `EF-<name>` | `EF-TAP4-ADDS-INV-MULTI-1` |
+
+Every reference (a path's `threat`, `attacker` and `blockedBy`, an invariant's `threats`, an effect's `target` and `replacedBy`) must name an existing ID. An invariant's `introducedBy` TAPs must each have an `added` effect for it, and every `added` effect must be listed in the invariant's `introducedBy`.
+
+## Review states
+
+Every entity carries a `review` field.
+
+| State | Fields | Meaning |
+| --- | --- | --- |
+| `unreviewed` | none | Drafted, not checked by a person. |
+| `reviewed` | `by`, `date` (YYYY-MM-DD) | A person checked the entry against its sources. |
+| `disputed` | `note` | A reviewer disagrees; the note says why. |
+
+## Citations
+
+Every entity except attack paths has a non-empty `source` list of citations.
+
+| Kind | Fields | Points at |
+| --- | --- | --- |
+| `spec` | `anchor`, `excerpt`, optional `hash` | A section of the TUF specification at `specCommit`. |
+| `tap` | `tap`, `section`, `excerpt`, optional `hash` | A section of a TAP at `tapsCommit`. |
+
+`excerpt` is the quoted text. `hash`, when present, is the lowercase hex SHA-256 of the excerpt (64 characters).

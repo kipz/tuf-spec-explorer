@@ -2,9 +2,11 @@ import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import { validateSpecData, ValidationError } from '../src/data/validate'
+import { validateThreatModel, crossCheckThreatModel } from '../src/threat-model/validate'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const dataPath = resolve(__dirname, '../src/tuf-spec-data.json')
+const threatModelPath = resolve(__dirname, '../threat-model/tuf-threat-model.json')
 
 interface CrossRefError {
   path: string
@@ -122,4 +124,33 @@ function main(): void {
   )
 }
 
+function checkThreatModel(): void {
+  const raw = JSON.parse(readFileSync(threatModelPath, 'utf8'))
+
+  let model: ReturnType<typeof validateThreatModel>
+  try {
+    model = validateThreatModel(raw)
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      console.error(`Threat model schema error: ${err.message}`)
+    } else {
+      console.error(err)
+    }
+    process.exit(1)
+  }
+
+  const messages = crossCheckThreatModel(model)
+  if (messages.length > 0) {
+    console.error('Threat model cross-reference errors:')
+    for (const m of messages) console.error(`  ${m}`)
+    process.exit(1)
+  }
+
+  console.log(
+    `tuf-threat-model.json OK: ${model.attackers.length} attackers, ${model.threats.length} threats, ` +
+      `${model.attackPaths.length} paths, ${model.invariants.length} invariants, ${model.effects.length} effects.`,
+  )
+}
+
 main()
+checkThreatModel()

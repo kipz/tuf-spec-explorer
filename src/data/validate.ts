@@ -7,7 +7,7 @@ import type {
   Role,
 } from '../types'
 
-class ValidationError extends Error {
+export class ValidationError extends Error {
   constructor(path: string, message: string) {
     super(`${path}: ${message}`)
     this.name = 'ValidationError'
@@ -22,15 +22,15 @@ const SEVERITIES = ['info', 'warning', 'breaking'] as const
 const CHANGE_TYPES = ['added', 'removed', 'relaxed'] as const
 const INCOMPAT_SEVERITIES = ['breaking', 'warning'] as const
 
-function isObject(v: unknown): v is Record<string, unknown> {
+export function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
-function isString(v: unknown): v is string {
+export function isString(v: unknown): v is string {
   return typeof v === 'string'
 }
 
-function isNumber(v: unknown): v is number {
+export function isNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v)
 }
 
@@ -38,18 +38,18 @@ function isBoolean(v: unknown): v is boolean {
   return typeof v === 'boolean'
 }
 
-function requireField(obj: Record<string, unknown>, path: string, key: string): unknown {
+export function requireField(obj: Record<string, unknown>, path: string, key: string): unknown {
   if (!(key in obj)) throw new ValidationError(`${path}.${key}`, 'missing required field')
   return obj[key]
 }
 
-function requireString(obj: Record<string, unknown>, path: string, key: string): string {
+export function requireString(obj: Record<string, unknown>, path: string, key: string): string {
   const v = requireField(obj, path, key)
   if (!isString(v)) throw new ValidationError(`${path}.${key}`, `expected string, got ${typeof v}`)
   return v
 }
 
-function requireNumber(obj: Record<string, unknown>, path: string, key: string): number {
+export function requireNumber(obj: Record<string, unknown>, path: string, key: string): number {
   const v = requireField(obj, path, key)
   if (!isNumber(v)) throw new ValidationError(`${path}.${key}`, `expected number, got ${typeof v}`)
   return v
@@ -61,7 +61,7 @@ function requireBoolean(obj: Record<string, unknown>, path: string, key: string)
   return v
 }
 
-function requireOneOf<T extends string>(
+export function requireOneOf<T extends string>(
   obj: Record<string, unknown>,
   path: string,
   key: string,
@@ -74,13 +74,13 @@ function requireOneOf<T extends string>(
   return v as T
 }
 
-function requireArray(obj: Record<string, unknown>, path: string, key: string): unknown[] {
+export function requireArray(obj: Record<string, unknown>, path: string, key: string): unknown[] {
   const v = requireField(obj, path, key)
   if (!Array.isArray(v)) throw new ValidationError(`${path}.${key}`, 'expected array')
   return v
 }
 
-function requireObject(obj: Record<string, unknown>, path: string, key: string): Record<string, unknown> {
+export function requireObject(obj: Record<string, unknown>, path: string, key: string): Record<string, unknown> {
   const v = requireField(obj, path, key)
   if (!isObject(v)) throw new ValidationError(`${path}.${key}`, 'expected object')
   return v
@@ -322,5 +322,3 @@ export function validateSpecData(input: unknown): SpecData {
     implementations,
   }
 }
-
-export { ValidationError }

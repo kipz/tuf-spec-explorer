@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "specVersion": "1.0.37",
+  "tapsCommit": "21efd9762c6bae5c6f61199d1fce7756c9dd18d2",
+  "specCommit": "e2bc7d83d0740aaae8dd7133dd4f237ce3d86b16",
+  "attackers": [],
+  "threats": [],
+  "attackPaths": [],
+  "invariants": [],
+  "effects": [],
+  "noEffectTaps": []
+}
