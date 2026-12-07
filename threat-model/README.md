@@ -8,11 +8,13 @@ IDs are unique across all entity types, including effects. They are never reused
 
 | Entity | Pattern | Example |
 | --- | --- | --- |
-| Attacker | `ATK-<name>` | `ATK-NETWORK` |
-| Threat | `THR-<name>` | `THR-ROLLBACK` |
-| Attack path | `AP-<name>` | `AP-ROOT-ROLLBACK` |
-| Invariant | `INV-<area>-<n>` | `INV-ROOT-1` |
-| Effect | `EF-<name>` | `EF-TAP4-ADDS-INV-MULTI-1` |
+| Attacker | `ATK-<SLUG>` | `ATK-NETWORK` |
+| Threat | `T-<SLUG>` | `T-ROLLBACK` |
+| Attack path | `AP-<SLUG>` | `AP-ROLLBACK-MIRROR` |
+| Invariant | `INV-<AREA>-<NN>` | `INV-ROOT-01` |
+| Effect | `EFF-<NN>` | `EFF-01` |
+
+`SLUG` is upper-case letters and digits, with parts joined by hyphens. `NN` is at least two digits. `AREA` is one of `ROOT`, `DELEG`, `FRESH` and `REPO`.
 
 Every reference (a path's `threat`, `attacker` and `blockedBy`, an invariant's `threats`, an effect's `target` and `replacedBy`) must name an existing ID. An invariant's `introducedBy` TAPs must each have an `added` effect for it, and every `added` effect must be listed in the invariant's `introducedBy`.
 

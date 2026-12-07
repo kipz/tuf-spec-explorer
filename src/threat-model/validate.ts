@@ -29,6 +29,12 @@ const EXAMPLE_KINDS = ['cve', 'advisory', 'conformance-test'] as const
 const INVARIANT_EFFECT_TYPES = ['added', 'relaxed', 'replaced', 'removed'] as const
 const THREAT_EFFECT_TYPES = ['mitigates', 'creates', 'weakens'] as const
 const HASH_RE = /^[0-9a-f]{64}$/
+const SLUG = '[A-Z0-9]+(?:-[A-Z0-9]+)*'
+const ATTACKER_ID_RE = new RegExp(`^ATK-${SLUG}$`)
+const THREAT_ID_RE = new RegExp(`^T-${SLUG}$`)
+const PATH_ID_RE = new RegExp(`^AP-${SLUG}$`)
+const INVARIANT_ID_RE = /^INV-(ROOT|DELEG|FRESH|REPO)-\d{2,}$/
+const EFFECT_ID_RE = /^EFF-\d{2,}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function obj(raw: unknown, path: string): Record<string, unknown> {
@@ -56,6 +62,12 @@ function tapArray(o: Record<string, unknown>, path: string, key: string, nonEmpt
 
 function optionalTaps(o: Record<string, unknown>, path: string, key: string): number[] | undefined {
   return key in o ? tapArray(o, path, key, true) : undefined
+}
+
+function requireId(o: Record<string, unknown>, path: string, re: RegExp): string {
+  const id = requireString(o, path, 'id')
+  if (!re.test(id)) throw new ValidationError(`${path}.id`, `"${id}" does not match ${re}`)
+  return id
 }
 
 function validateReview(raw: unknown, path: string): ReviewStatus {
@@ -91,7 +103,7 @@ function sources(o: Record<string, unknown>, path: string): Citation[] {
 function validateAttacker(raw: unknown, path: string): Attacker {
   const o = obj(raw, path)
   return {
-    id: requireString(o, path, 'id'),
+    id: requireId(o, path, ATTACKER_ID_RE),
     name: requireString(o, path, 'name'),
     capabilities: stringArray(o, path, 'capabilities'),
     assumedNot: stringArray(o, path, 'assumedNot'),
@@ -103,7 +115,7 @@ function validateAttacker(raw: unknown, path: string): Attacker {
 function validateThreat(raw: unknown, path: string): Threat {
   const o = obj(raw, path)
   const threat: Threat = {
-    id: requireString(o, path, 'id'),
+    id: requireId(o, path, THREAT_ID_RE),
     title: requireString(o, path, 'title'),
     description: requireString(o, path, 'description'),
     attackers: stringArray(o, path, 'attackers'),
@@ -119,7 +131,7 @@ function validateThreat(raw: unknown, path: string): Threat {
 function validateAttackPath(raw: unknown, path: string): AttackPath {
   const o = obj(raw, path)
   return {
-    id: requireString(o, path, 'id'),
+    id: requireId(o, path, PATH_ID_RE),
     threat: requireString(o, path, 'threat'),
     attacker: requireString(o, path, 'attacker'),
     preconditions: stringArray(o, path, 'preconditions'),
@@ -137,7 +149,7 @@ function validateInvariant(raw: unknown, path: string): Invariant {
   const guidance = requireObject(o, path, 'checkGuidance')
   const gp = `${path}.checkGuidance`
   const inv: Invariant = {
-    id: requireString(o, path, 'id'),
+    id: requireId(o, path, INVARIANT_ID_RE),
     statement: requireString(o, path, 'statement'),
     scope: requireArray(o, path, 'scope').map((s, i) => {
       if (!SCOPES.includes(s as Scope)) {
@@ -172,7 +184,7 @@ function validateInvariant(raw: unknown, path: string): Invariant {
 function validateEffect(raw: unknown, path: string): Effect {
   const o = obj(raw, path)
   const base = {
-    id: requireString(o, path, 'id'),
+    id: requireId(o, path, EFFECT_ID_RE),
     target: requireString(o, path, 'target'),
     taps: tapArray(o, path, 'taps', true),
     description: requireString(o, path, 'description'),
