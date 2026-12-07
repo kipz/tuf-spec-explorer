@@ -34,7 +34,9 @@ Every entity carries a `review` field.
 
 `npm run review-area -- --dispute <ID> --note "<text>"` marks one entry disputed. Disputed entries stay disputed when an area is reviewed.
 
-Both forms then run the scraper's offline hash check and exit non-zero if a reviewed entry cites a section that has changed, is missing or has no hash, or if the check cannot run.
+Both forms run the scraper's hash check before writing anything. The check fetches current upstream text, because a review should confirm each citation against the text as it is now. It fails if a reviewed entry cites a section that has changed, is missing or has no hash, or whose excerpt no longer appears in it. It also fails if the check cannot run, for example when `python3` is missing, the fetch fails or the scraper's report has no threat model group. On any failure the command exits non-zero and leaves the catalogue unchanged.
+
+Add `--offline` to compare against the cached clones instead, for example without network access. The command prints a warning, because that check does not show the citations match current upstream text.
 
 ## Citations
 

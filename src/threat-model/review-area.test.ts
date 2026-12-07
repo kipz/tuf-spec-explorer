@@ -5,6 +5,8 @@ import {
   unassignedEntities,
   reviewedEntityIds,
   failingReviewedCitations,
+  hashCheckResult,
+  THREAT_MODEL_GROUP,
 } from './review-area'
 import { invariant, invEffect, thrEffect, threat, path, model } from './fixtures'
 import type { ReviewStatus } from './types'
@@ -141,5 +143,59 @@ describe('hash re-check', () => {
       "INV-FRESH-01: spec 'x': not yet hashed",
     ]
     expect(failingReviewedCitations(m, messages)).toEqual([messages[0]])
+  })
+})
+
+describe('hashCheckResult', () => {
+  const reviewedModel = () => applyAreaReview(base(), 'ROOT', by, date)
+  const ok = (groups: Record<string, string[]>) => ({
+    status: 0,
+    stdout: JSON.stringify(groups),
+    stderr: '',
+  })
+
+  it('passes when the threat model group is present and has no reviewed failures', () => {
+    const r = hashCheckResult(
+      reviewedModel(),
+      ok({ [THREAT_MODEL_GROUP]: ["INV-FRESH-01: spec 'x': not yet hashed"] }),
+    )
+    expect(r.ok).toBe(true)
+  })
+
+  it('lists reviewed entries whose citation failed', () => {
+    const msg = "INV-ROOT-01: spec 'x': cited text changed since it was hashed"
+    const r = hashCheckResult(reviewedModel(), ok({ [THREAT_MODEL_GROUP]: [msg] }))
+    expect(r.ok).toBe(false)
+    expect(r.lines.join('\n')).toContain(msg)
+  })
+
+  it('treats a missing threat model group as unchecked', () => {
+    const r = hashCheckResult(reviewedModel(), ok({ spec: ['something'] }))
+    expect(r.ok).toBe(false)
+    expect(r.lines.join('\n')).toMatch(/unchecked/)
+  })
+
+  it('reports a spawn error such as a missing python3', () => {
+    const error = Object.assign(new Error('spawnSync python3 ENOENT'), { code: 'ENOENT' })
+    const r = hashCheckResult(reviewedModel(), { status: null, error, stdout: '', stderr: '' })
+    expect(r.ok).toBe(false)
+    expect(r.lines.join('\n')).toContain('spawnSync python3 ENOENT')
+    expect(r.lines.join('\n')).not.toContain('exit status null')
+  })
+
+  it('reports stderr when the scraper exits non-zero', () => {
+    const r = hashCheckResult(reviewedModel(), {
+      status: 1,
+      stdout: '',
+      stderr: 'error: --offline but no cached clone\n',
+    })
+    expect(r.ok).toBe(false)
+    expect(r.lines.join('\n')).toContain('no cached clone')
+  })
+
+  it('reports output that is not JSON', () => {
+    const r = hashCheckResult(reviewedModel(), { status: 0, stdout: 'nope', stderr: '' })
+    expect(r.ok).toBe(false)
+    expect(r.lines.join('\n')).toMatch(/unchecked/)
   })
 })

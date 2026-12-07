@@ -128,3 +128,46 @@ export function failingReviewedCitations(model: ThreatModel, messages: string[])
   const ids = reviewedEntityIds(model)
   return messages.filter(m => ids.has(m.split(': ', 1)[0]))
 }
+
+export const THREAT_MODEL_GROUP = 'Threat model (threat-model/)'
+
+export interface ScraperRun {
+  status: number | null
+  error?: Error
+  stdout: string
+  stderr: string
+}
+
+// The scraper always emits the group when it checked the catalogue, so its absence means no check.
+export function hashCheckResult(
+  model: ThreatModel,
+  run: ScraperRun,
+): { ok: boolean; lines: string[] } {
+  const unchecked = (why: string) => ({
+    ok: false,
+    lines: [`Hash re-check could not run, so the review is unchecked: ${why}`],
+  })
+  if (run.error) return unchecked(run.error.message)
+  if (run.status !== 0) return unchecked(run.stderr.trim() || `exit status ${run.status}`)
+  let groups: Record<string, string[]>
+  try {
+    groups = JSON.parse(run.stdout)
+  } catch {
+    return unchecked('the scraper did not print a JSON report')
+  }
+  const messages = groups[THREAT_MODEL_GROUP]
+  if (!Array.isArray(messages))
+    return unchecked(
+      'the scraper report has no threat model group, so it did not check the catalogue',
+    )
+  const failing = failingReviewedCitations(model, messages)
+  if (failing.length > 0)
+    return {
+      ok: false,
+      lines: [
+        'Reviewed entries with a changed, missing or unhashed citation, or an excerpt not in its section:',
+        ...failing.map(m => `  ${m}`),
+      ],
+    }
+  return { ok: true, lines: ['Hash re-check: no reviewed entry has a changed citation.'] }
+}
