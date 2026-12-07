@@ -180,9 +180,10 @@ header .subtitle {
 
 .header-badges {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .github-link {
@@ -1137,6 +1138,364 @@ a.tap-number:hover {
   color: var(--red);
 }
 
+/* Threat model panel */
+.threat-panel {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.threat-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.threat-panel-header h2 {
+  margin-bottom: 0;
+}
+
+.threat-mode {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.threat-mode-btn {
+  background: var(--surface);
+  color: var(--text-dim);
+  border: 0;
+  padding: 0.3rem 0.75rem;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.threat-mode-btn + .threat-mode-btn {
+  border-left: 1px solid var(--border);
+}
+
+.threat-mode-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.threat-note,
+.threat-selected,
+.threat-footer,
+.threat-loading {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 0.75rem;
+}
+
+.threat-footer {
+  margin-top: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.threat-subhead {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 1rem 0 0.5rem;
+}
+
+.threat-delta,
+.threat-index,
+.dialog-list,
+.dialog-sublist {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.threat-row,
+.threat-index-item {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.625rem 1rem;
+  min-width: 0;
+}
+
+.threat-index-item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.threat-row:has(.chip-weakened, .chip-created) {
+  border-left: 3px solid var(--amber);
+}
+
+.threat-row:has(.chip-created) {
+  border-left-color: var(--red);
+}
+
+.threat-row:has(.no-defence) {
+  background: var(--red-dim);
+}
+
+.threat-row-body {
+  min-width: 0;
+}
+
+.threat-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.775rem;
+  color: var(--text-dim);
+  min-width: 0;
+}
+
+.threat-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.threat-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.threat-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.tap-set {
+  font-size: 0.75rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: var(--accent-dim);
+  color: var(--text);
+}
+
+a.tap-set {
+  text-decoration: underline;
+}
+
+.chip {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  text-align: center;
+  background: var(--surface-hover);
+  color: var(--text-dim);
+}
+
+.chip-created,
+.effect-creates { background: var(--red-dim); color: var(--red); }
+.chip-weakened,
+.effect-weakens { background: var(--amber-dim); color: var(--amber); }
+.chip-mitigated,
+.effect-mitigates { background: var(--green-dim); color: var(--green); }
+
+.no-defence {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--red);
+}
+
+.review-badge {
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  border: 1px dashed var(--border-active);
+  color: var(--text-muted);
+}
+
+.review-disputed {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+@container (max-width: 480px) {
+  .threat-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+  .threat-row .chip {
+    justify-self: start;
+  }
+}
+
+.threat-dialog {
+  width: min(760px, calc(100vw - 1rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.threat-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.threat-dialog-body {
+  padding: 1.25rem;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+.threat-dialog-body h3 {
+  font-size: 0.95rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.threat-dialog-body h4 {
+  font-size: 0.875rem;
+}
+
+.threat-dialog-body p {
+  margin: 0.35rem 0;
+}
+
+.threat-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialog-close {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.threat-dialog-header h2 {
+  font-size: 1.1rem;
+}
+
+.dialog-close,
+.tap-toggle-btn,
+.cite-btn {
+  font: inherit;
+  font-size: 0.775rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-hover);
+  color: var(--text);
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tap-toggle-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.dialog-sublist {
+  list-style: disc;
+  padding-left: 1.25rem;
+  gap: 0.15rem;
+  color: var(--text-dim);
+}
+
+.path-pre {
+  color: var(--text-dim);
+}
+
+.path-steps {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.blocked-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.cite-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  min-width: 0;
+}
+
+.cite-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  max-width: 100%;
+}
+
+.cite-popover {
+  max-width: min(420px, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-active);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.cite-popover blockquote {
+  border-left: 2px solid var(--border);
+  padding-left: 0.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-dim);
+}
+
+@supports (anchor-name: --a) {
+  .cite-btn {
+    anchor-name: var(--pop-anchor);
+  }
+  .cite-popover {
+    position-anchor: var(--pop-anchor);
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+    margin: 0.25rem 0;
+  }
+}
+
+.effect-group {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.effect-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
@@ -1155,7 +1514,9 @@ a.tap-number:hover {
   .github-link,
   .clear-btn,
   .impl-tier-filters,
-  .enable-dep-btn { display: none !important; }
+  .enable-dep-btn,
+  .threat-mode,
+  .threat-dialog { display: none !important; }
   .layout { grid-template-columns: 1fr; }
   .unchanged-constraints[open] summary,
   .unchanged-constraints summary { display: none; }

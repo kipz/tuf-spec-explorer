@@ -27,7 +27,8 @@ export function DisclaimerBanner({ specUrl, onDismiss }: Props) {
         >
           TAP repository
         </a>
-        .
+        . The threat model is also machine-generated and is under review, so treat its entries as
+        unverified until each is marked as reviewed.
       </span>
       <button
         className="disclaimer-dismiss"

@@ -1,5 +1,6 @@
 import type { SpecData, TapInteraction } from '../../types'
 import { safeHref } from '../../lib/safe-href'
+import { interactionAnchorId } from '../Threats/threat-view'
 
 interface Props {
   interaction: TapInteraction
@@ -10,7 +11,10 @@ export function InteractionCard({ interaction, data }: Props) {
   const severityClass =
     interaction.severity === 'breaking' ? 'red' : interaction.severity === 'warning' ? 'amber' : 'blue'
   return (
-    <div className={`interaction-card interaction-${interaction.severity}`}>
+    <div
+      id={interactionAnchorId(interaction)}
+      className={`interaction-card interaction-${interaction.severity}`}
+    >
       <div className="interaction-header">
         <span className="badge badge-interaction-type">{interaction.type}</span>
         <span className={`badge badge-interaction-severity badge-${severityClass}`}>

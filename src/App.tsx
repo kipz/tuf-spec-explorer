@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
 import { specData as data } from './data'
 import {
   computeActiveInteractions,
@@ -19,6 +19,20 @@ import { ImplementationsSection } from './components/Main/ImplementationsSection
 import { InteractionsSection } from './components/Main/InteractionsSection'
 import { SecurityImpactSection } from './components/Main/SecurityImpactSection'
 import { ConstraintsSection } from './components/Main/ConstraintsSection'
+import type { SpecData } from './types'
+
+// The catalogue is about 90 KB gzip, so it loads in its own chunk after first paint.
+const LazyThreatPanel = lazy(async () => {
+  const [{ threatModel }, { ThreatPanel }] = await Promise.all([
+    import('./threat-model'),
+    import('./components/Threats/ThreatPanel'),
+  ])
+  return {
+    default: (props: { spec: SpecData; activeTaps: Set<number>; onToggleTap(n: number): void }) => (
+      <ThreatPanel model={threatModel} {...props} />
+    ),
+  }
+})
 
 const TIER_SET_SERIALIZE = (s: Set<ImplementationTier>) => JSON.stringify([...s])
 const TIER_SET_DESERIALIZE = (raw: string): Set<ImplementationTier> => {
@@ -150,6 +164,15 @@ export function App() {
             <>
               <InteractionsSection data={data} interactions={activeInteractions} />
               <SecurityImpactSection taps={securityImpacts} />
+            </>
+          )}
+
+          <Suspense fallback={<p className="section threat-loading">Loading threat model…</p>}>
+            <LazyThreatPanel spec={data} activeTaps={activeTaps} onToggleTap={toggleTap} />
+          </Suspense>
+
+          {activeTaps.size > 0 && (
+            <>
               <ConstraintsSection
                 data={data}
                 changed={changedConstraints}

@@ -12,6 +12,15 @@ The current selection round-trips through the URL — share `?taps=4,19` with a 
 
 > **Note:** the live URL uses the project's previous name (`tuf-spec-explorer`); the source repo is now `tuf-tap-explorer`.
 
+## Threat model
+
+The explorer includes a threat model of the TUF specification: attackers, threats, attack paths, the invariants that block them, and how each TAP changes them. The threat panel has two views:
+
+- **From TAPs** lists the threats created, weakened or mitigated by the selected TAPs against the base spec, and counts the invariants in force. With no TAPs selected it lists the base threat model.
+- **Browse threats** lists every threat. Opening one shows its attackers, attack paths, blocking invariants and every TAP that affects it, with a button to turn each TAP on.
+
+The open threat is kept in the URL (`?threat=T-ROLLBACK`), so a link points at a specific finding. The catalogue is machine-generated and under review: every entry not yet checked by a person is marked "Unreviewed".
+
 ## Building and Running Locally
 
 **Prerequisites:** Node.js (v18+) and npm.
@@ -131,6 +140,10 @@ When TAPs are toggled in the UI, constraints are resolved as follows:
 3. Apply any `constraintEffects` from active interactions.
 4. Flag dependency violations and incompatibilities.
 5. Compute implementation coverage — for each implementation, check its `tapSupport` against the active TAPs.
+
+### Threat Model Catalogue
+
+The threat model lives in [`threat-model/tuf-threat-model.json`](threat-model/tuf-threat-model.json), with a JSON Schema in [`threat-model/schema.json`](threat-model/schema.json). [`threat-model/README.md`](threat-model/README.md) explains how to read entries, review status and ID rules. The TypeScript types are in [`src/threat-model/types.ts`](src/threat-model/types.ts), and the resolution rules for a TAP selection are in [`src/threat-model/resolve.ts`](src/threat-model/resolve.ts).
 
 ### Resources Used to Generate the Data Model
 
