@@ -1,6 +1,19 @@
 import { safeHref } from '../../lib/safe-href'
-import type { invariantCounts, ThreatDeltaRow, ThreatStatus } from '../../threat-model/resolve'
-import type { Citation, Threat, ThreatEffect, ThreatModel } from '../../threat-model/types'
+import {
+  resolveInvariants,
+  type invariantCounts,
+  type ResolvedInvariant,
+  type ThreatDeltaRow,
+  type ThreatStatus,
+} from '../../threat-model/resolve'
+import type {
+  Citation,
+  Invariant,
+  InvariantEffect,
+  Threat,
+  ThreatEffect,
+  ThreatModel,
+} from '../../threat-model/types'
 import type { SpecData, TapInteraction } from '../../types'
 
 const sortedTaps = (taps: number[]): number[] => [...new Set(taps)].sort((a, b) => a - b)
@@ -34,6 +47,86 @@ export function tapSetLabel(taps: number[]): string {
     .join(' + ')
 }
 
+export function tapSetLinks(
+  interactions: TapInteraction[],
+  taps: number[],
+): Array<{ text: string; href: string }> {
+  if (sortedTaps(taps).length < 2) return []
+  const matches = matchingInteractions(interactions, taps)
+  const label = tapSetLabel(taps)
+  return matches.map(i => ({
+    text: matches.length === 1 ? label : `${label} (${i.type})`,
+    href: `#${interactionAnchorId(i)}`,
+  }))
+}
+
+export interface InvariantView {
+  invariant: Invariant
+  // not-selected: an introducedBy invariant whose introducing TAPs are not all on.
+  status: ResolvedInvariant['status'] | 'not-selected'
+  statement: string
+  effect: InvariantEffect | null
+  tapSets: number[][]
+  introducedBy: number[]
+}
+
+function viewOf(row: ResolvedInvariant): InvariantView {
+  const responsible = row.status === 'conflict' ? row.conflict : row.effects
+  return {
+    invariant: row.invariant,
+    status: row.status,
+    statement: row.statement,
+    effect: row.effect,
+    tapSets: distinctSets(responsible.map(e => e.taps)),
+    introducedBy: row.invariant.introducedBy ?? [],
+  }
+}
+
+export function invariantViews(
+  model: ThreatModel,
+  invariants: Invariant[],
+  active: Set<number>,
+): InvariantView[] {
+  const resolved = new Map(resolveInvariants(model, active).map(r => [r.invariant.id, r]))
+  return invariants.map(invariant => {
+    const row = resolved.get(invariant.id)
+    if (row) return viewOf(row)
+    return {
+      invariant,
+      status: 'not-selected',
+      statement: invariant.statement,
+      effect: null,
+      tapSets: [],
+      introducedBy: invariant.introducedBy ?? [],
+    }
+  })
+}
+
+const changeOrder: InvariantView['status'][] = [
+  'added',
+  'relaxed',
+  'replaced',
+  'removed',
+  'conflict',
+]
+
+export function changedInvariantViews(rows: ResolvedInvariant[]): InvariantView[] {
+  return rows
+    .filter(r => r.status !== 'base')
+    .map(viewOf)
+    .sort((a, b) => changeOrder.indexOf(a.status) - changeOrder.indexOf(b.status))
+}
+
+export function invariantStatusLabel(status: InvariantView['status']): string {
+  return status === 'not-selected' ? 'not in force' : status
+}
+
+export function introducedLabel(taps: number[]): string {
+  return `Introduced by ${sortedTaps(taps)
+    .map(t => `TAP ${t}`)
+    .join(', ')}`
+}
+
 export function creatingTapSets(model: ThreatModel, threat: Threat): number[][] {
   const sets = model.effects
     .filter(e => e.kind === 'threat' && e.type === 'creates' && e.target === threat.id)
@@ -59,6 +152,23 @@ export function tapUrl(spec: SpecData, tap: number): string {
   )
 }
 
+export function citationLabel(citation: Citation): string {
+  return citation.kind === 'spec'
+    ? `Spec: ${citation.anchor}`
+    : `TAP ${citation.tap}: ${citation.section}`
+}
+
+// One dialog cites the same section from several entities, and sometimes twice from one entity.
+export function citationAriaLabels(citations: Citation[], owner: string): string[] {
+  const labels = citations.map(citationLabel)
+  return labels.map((label, i) => {
+    const same = labels.filter(l => l === label).length
+    const nth = labels.slice(0, i + 1).filter(l => l === label).length
+    const base = `${label}, cited by ${owner}`
+    return same > 1 ? `${base}, excerpt ${nth} of ${same}` : base
+  })
+}
+
 export function citationHref(spec: SpecData, citation: Citation): string {
   return safeHref(
     citation.kind === 'spec' ? `${spec.spec.url}#${citation.anchor}` : tapUrl(spec, citation.tap),
@@ -67,7 +177,7 @@ export function citationHref(spec: SpecData, citation: Citation): string {
 
 const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" }
 
-// Spec excerpts are copied from the rendered HTML spec, so they carry inline markup.
+// Spec excerpts are copied from the Bikeshed markdown source, so they carry inline markup.
 export function excerptText(excerpt: string): string {
   return excerpt
     .replace(/<[^>]*>/g, '')

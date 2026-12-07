@@ -1,18 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 import { specData } from '../../data'
 import type { SpecData, TapInteraction } from '../../types'
-import type { ThreatDeltaRow } from '../../threat-model/resolve'
+import { invEffect, invariant, model as fixtureModel } from '../../threat-model/fixtures'
+import { resolveInvariants, type ThreatDeltaRow } from '../../threat-model/resolve'
 import type { Threat, ThreatEffect, ThreatModel } from '../../threat-model/types'
 import {
+  changedInvariantViews,
+  citationAriaLabels,
   citationHref,
+  citationLabel,
   creatingTapSets,
   excerptText,
   formatInvariantFooter,
   interactionAnchorId,
+  introducedLabel,
+  invariantViews,
   matchingInteractions,
   responsibleTapSets,
   sortDeltaRows,
   tapSetLabel,
+  tapSetLinks,
   tapUrl,
   withViewTransition,
 } from './threat-view'
@@ -206,5 +213,129 @@ describe('withViewTransition', () => {
     const update = vi.fn()
     withViewTransition(update, { matchMedia: reduced(false) })
     expect(update).toHaveBeenCalledOnce()
+  })
+})
+
+describe('invariantViews', () => {
+  const m = fixtureModel({
+    invariants: [
+      invariant('INV-A'),
+      invariant('INV-B'),
+      invariant('INV-N', { introducedBy: [13] }),
+      invariant('INV-C'),
+    ],
+    effects: [
+      invEffect([8, 16], 'relaxed', { statement: 'looser' }, 'INV-A'),
+      invEffect([13], 'added', {}, 'INV-N'),
+      invEffect([8], 'removed', {}, 'INV-C'),
+      invEffect([16], 'removed', {}, 'INV-C'),
+    ],
+  })
+
+  it('shows the in-force statement, status and responsible TAP set for a selection', () => {
+    const [a, b] = invariantViews(m, [m.invariants[0], m.invariants[1]], new Set([8, 16]))
+    expect([a.status, a.statement, a.tapSets]).toEqual(['relaxed', 'looser', [[8, 16]]])
+    expect(a.effect?.statement).toBe('looser')
+    expect([b.status, b.statement, b.tapSets]).toEqual(['base', 'statement of INV-B', []])
+  })
+
+  it('marks an introducedBy invariant as not in force until its TAP is selected', () => {
+    const [off] = invariantViews(m, [m.invariants[2]], new Set())
+    expect([off.status, off.statement, off.introducedBy]).toEqual([
+      'not-selected',
+      'statement of INV-N',
+      [13],
+    ])
+    const [on] = invariantViews(m, [m.invariants[2]], new Set([13]))
+    expect([on.status, on.tapSets]).toEqual(['added', [[13]]])
+  })
+
+  it('lists every TAP set behind a removal agreed by single-TAP effects', () => {
+    const [c] = invariantViews(m, [m.invariants[3]], new Set([8, 16]))
+    expect([c.status, c.tapSets]).toEqual(['removed', [[8], [16]]])
+  })
+})
+
+describe('changedInvariantViews', () => {
+  it('drops base rows and orders added, relaxed, replaced, removed, conflict', () => {
+    const m = fixtureModel({
+      invariants: [
+        invariant('INV-R'),
+        invariant('INV-BASE'),
+        invariant('INV-X'),
+        invariant('INV-N', { introducedBy: [4] }),
+      ],
+      effects: [
+        invEffect([8], 'removed', {}, 'INV-R'),
+        invEffect([8], 'relaxed', {}, 'INV-X'),
+        invEffect([4], 'added', {}, 'INV-N'),
+      ],
+    })
+    const views = changedInvariantViews(resolveInvariants(m, new Set([4, 8])))
+    expect(views.map(v => [v.invariant.id, v.status])).toEqual([
+      ['INV-N', 'added'],
+      ['INV-X', 'relaxed'],
+      ['INV-R', 'removed'],
+    ])
+  })
+})
+
+describe('introducedLabel', () => {
+  it('names the introducing TAPs', () => {
+    expect(introducedLabel([13])).toBe('Introduced by TAP 13')
+    expect(introducedLabel([13, 4])).toBe('Introduced by TAP 4, TAP 13')
+  })
+})
+
+describe('tapSetLinks', () => {
+  it('links one entry per matching interaction card', () => {
+    const a = interaction([3, 4], 'synergy')
+    const b = interaction([4, 3], 'tension')
+    expect(tapSetLinks([a, b], [4, 3])).toEqual([
+      { text: 'TAP 3 + TAP 4 (synergy)', href: '#interaction-synergy-3-4' },
+      { text: 'TAP 3 + TAP 4 (tension)', href: '#interaction-tension-3-4' },
+    ])
+  })
+
+  it('uses the plain label for a single match', () => {
+    expect(tapSetLinks([interaction([3, 4])], [3, 4])).toEqual([
+      { text: 'TAP 3 + TAP 4', href: '#interaction-synergy-3-4' },
+    ])
+  })
+
+  it('does not link a single TAP or a set with no interaction', () => {
+    expect(tapSetLinks([interaction([3, 4])], [3])).toEqual([])
+    expect(tapSetLinks([interaction([3, 4])], [3, 5])).toEqual([])
+  })
+})
+
+describe('citation labels', () => {
+  const tap = { kind: 'tap', tap: 4, section: 'Rationale', excerpt: '' } as const
+  const specCite = { kind: 'spec', anchor: 'update-root', excerpt: '' } as const
+
+  it('shows the source as the visible label', () => {
+    expect(citationLabel(tap)).toBe('TAP 4: Rationale')
+    expect(citationLabel(specCite)).toBe('Spec: update-root')
+  })
+
+  it('starts the accessible name with the visible label and adds the owner', () => {
+    expect(citationAriaLabels([tap, specCite], 'INV-ROOT-01')).toEqual([
+      'TAP 4: Rationale, cited by INV-ROOT-01',
+      'Spec: update-root, cited by INV-ROOT-01',
+    ])
+  })
+
+  it('gives the same citation on two entities different accessible names', () => {
+    expect(citationAriaLabels([specCite], 'T-A')).not.toEqual(
+      citationAriaLabels([specCite], 'INV-A'),
+    )
+  })
+
+  it('numbers repeated sections within one entity', () => {
+    expect(citationAriaLabels([tap, specCite, tap], 'EFF-01')).toEqual([
+      'TAP 4: Rationale, cited by EFF-01, excerpt 1 of 2',
+      'Spec: update-root, cited by EFF-01',
+      'TAP 4: Rationale, cited by EFF-01, excerpt 2 of 2',
+    ])
   })
 })

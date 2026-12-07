@@ -106,6 +106,17 @@ describe('resolveInvariants', () => {
     expect(row.statement).toBe('statement of INV-A')
   })
 
+  it('records every effect that agrees on the winning outcome', () => {
+    const a = invEffect([8], 'removed', {}, 'INV-A')
+    const b = invEffect([16], 'removed', {}, 'INV-A')
+    const [row] = resolveInvariants(
+      model({ invariants: [invariant('INV-A')], effects: [a, b] }),
+      new Set([8, 16]),
+    )
+    expect(row.status).toBe('removed')
+    expect(row.effects).toEqual([a, b])
+  })
+
   it('surfaces conflict status instead of picking one', () => {
     const a = invEffect([8], 'relaxed', {}, 'INV-A')
     const b = invEffect([16], 'removed', {}, 'INV-A')
@@ -161,6 +172,16 @@ describe('computeThreatDelta', () => {
     const [row] = computeThreatDelta(base, new Set([8, 16]))
     expect(row.status).toBe('weakened')
     expect(row.effects).toHaveLength(3)
+  })
+
+  it('ranks created above weakened whatever the effect order', () => {
+    for (const effects of [
+      [thrEffect([8], 'weakens'), thrEffect([16], 'creates')],
+      [thrEffect([16], 'creates'), thrEffect([8], 'weakens')],
+    ]) {
+      const m = model({ threats: [threat('THR-A')], effects })
+      expect(computeThreatDelta(m, new Set([8, 16]))[0].status).toBe('created')
+    }
   })
 
   it('created threats appear only when their creating tap set is selected', () => {

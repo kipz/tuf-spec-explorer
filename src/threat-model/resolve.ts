@@ -29,6 +29,7 @@ export interface ResolvedInvariant {
   status: 'base' | 'added' | 'relaxed' | 'replaced' | 'removed' | 'conflict'
   statement: string
   effect: InvariantEffect | null
+  effects: InvariantEffect[]
   conflict: InvariantEffect[]
 }
 
@@ -50,6 +51,7 @@ export function resolveInvariants(model: ThreatModel, active: Set<number>): Reso
         status: 'conflict',
         statement: invariant.statement,
         effect: null,
+        effects: [],
         conflict,
       })
     } else if (!winner) {
@@ -58,6 +60,7 @@ export function resolveInvariants(model: ThreatModel, active: Set<number>): Reso
         status: 'base',
         statement: invariant.statement,
         effect: null,
+        effects: [],
         conflict: [],
       })
     } else {
@@ -67,7 +70,20 @@ export function resolveInvariants(model: ThreatModel, active: Set<number>): Reso
           : winner.type === 'replaced'
             ? (byId.get(winner.replacedBy ?? '')?.statement ?? invariant.statement)
             : invariant.statement
-      rows.push({ invariant, status: winner.type, statement, effect: winner, conflict: [] })
+      const agreeing = effects.filter(
+        e =>
+          applies(e, active) &&
+          e.taps.length === winner.taps.length &&
+          outcome(e) === outcome(winner),
+      )
+      rows.push({
+        invariant,
+        status: winner.type,
+        statement,
+        effect: winner,
+        effects: agreeing,
+        conflict: [],
+      })
     }
   }
   return rows

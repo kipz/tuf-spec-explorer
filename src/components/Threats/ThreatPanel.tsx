@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom'
 import { useThreatParam, type ThreatView } from '../../hooks/useThreatParam'
 import {
   computeThreatDelta,
-  invariantCounts,
   resolveInvariants,
   threatNeighbourhood,
 } from '../../threat-model/resolve'
@@ -41,10 +40,7 @@ export function ThreatPanel({ model, spec, activeTaps, onToggleTap }: Props) {
     () => sortDeltaRows(computeThreatDelta(model, activeTaps)),
     [model, activeTaps],
   )
-  const counts = useMemo(
-    () => invariantCounts(resolveInvariants(model, activeTaps)),
-    [model, activeTaps],
-  )
+  const invariants = useMemo(() => resolveInvariants(model, activeTaps), [model, activeTaps])
   const neighbourhood = useMemo(
     () => (threat === null ? null : threatNeighbourhood(model, threat)),
     [model, threat],
@@ -77,7 +73,7 @@ export function ThreatPanel({ model, spec, activeTaps, onToggleTap }: Props) {
       {view === 'delta' ? (
         <ThreatDeltaList
           rows={rows}
-          counts={counts}
+          invariants={invariants}
           spec={spec}
           activeTaps={activeTaps}
           onOpen={open}

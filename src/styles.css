@@ -1313,6 +1313,42 @@ a.tap-set {
 .chip-mitigated,
 .effect-mitigates { background: var(--green-dim); color: var(--green); }
 
+.inv-added { background: var(--blue-dim); color: var(--blue); }
+.inv-relaxed,
+.inv-replaced { background: var(--amber-dim); color: var(--amber); }
+.inv-removed,
+.inv-conflict { background: var(--red-dim); color: var(--red); }
+
+.introduced {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+details.threat-footer > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.invariant-changes {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+
+.invariant-changes p,
+.base-wording p {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.base-wording summary {
+  cursor: pointer;
+  font-size: 0.775rem;
+  color: var(--text-dim);
+}
+
 .no-defence {
   font-size: 0.75rem;
   font-weight: 600;

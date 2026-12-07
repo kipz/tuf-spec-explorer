@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ThreatNeighbourhood } from '../../threat-model/resolve'
 import type { ThreatModel } from '../../threat-model/types'
 import type { SpecData } from '../../types'
 import { CitationList, PreviewPopover } from './CitationPopover'
+import { InvariantStatus } from './InvariantStatus'
 import { ReviewBadge } from './ReviewBadge'
-import { tapSetLabel } from './threat-view'
+import { invariantStatusLabel, invariantViews, tapSetLabel } from './threat-view'
 
 interface Props {
   model: ThreatModel
@@ -33,7 +34,16 @@ export function ThreatDialog({
     else if (!open && dialog.open) dialog.close()
   }, [open])
 
-  const invariantsById = new Map(model.invariants.map(i => [i.id, i]))
+  const views = useMemo(
+    () =>
+      new Map(
+        invariantViews(model, neighbourhood?.invariants ?? [], activeTaps).map(v => [
+          v.invariant.id,
+          v,
+        ]),
+      ),
+    [model, neighbourhood, activeTaps],
+  )
   const attackersById = new Map(model.attackers.map(a => [a.id, a]))
 
   return (
@@ -61,7 +71,11 @@ export function ThreatDialog({
             </button>
           </div>
           <p>{neighbourhood.threat.description}</p>
-          <CitationList citations={neighbourhood.threat.source} spec={spec} />
+          <CitationList
+            citations={neighbourhood.threat.source}
+            owner={neighbourhood.threat.id}
+            spec={spec}
+          />
 
           <h3>Attackers</h3>
           <ul className="dialog-list">
@@ -99,11 +113,24 @@ export function ThreatDialog({
                         <div className="cite-list">
                           <span className="blocked-label">Blocked by</span>
                           {s.blockedBy.map(id => {
-                            const inv = invariantsById.get(id)
+                            const view = views.get(id)
                             return (
-                              <PreviewPopover key={id} label={id}>
-                                <p>{inv?.statement ?? id}</p>
-                                {inv && <ReviewBadge review={inv.review} />}
+                              <PreviewPopover
+                                key={id}
+                                label={id}
+                                ariaLabel={`${id}, ${view ? invariantStatusLabel(view.status) : 'unknown'}, blocks step ${i + 1} of ${p.id}`}
+                              >
+                                {view ? (
+                                  <>
+                                    <div className="threat-row-meta">
+                                      <InvariantStatus view={view} spec={spec} />
+                                      <ReviewBadge review={view.invariant.review} />
+                                    </div>
+                                    <p>{view.statement}</p>
+                                  </>
+                                ) : (
+                                  <p>{id}</p>
+                                )}
                               </PreviewPopover>
                             )
                           })}
@@ -119,14 +146,43 @@ export function ThreatDialog({
           </ul>
 
           <h3>Invariants</h3>
+          <p className="threat-note">
+            {activeTaps.size === 0
+              ? 'Wording in force for the base specification.'
+              : `Wording in force with ${[...activeTaps]
+                  .sort((a, b) => a - b)
+                  .map(t => `TAP ${t}`)
+                  .join(', ')}.`}
+          </p>
           <ul className="dialog-list">
-            {neighbourhood.invariants.map(inv => (
-              <li key={inv.id}>
-                <span className="threat-id">{inv.id}</span> <ReviewBadge review={inv.review} />
-                <p>{inv.statement}</p>
-                <CitationList citations={inv.source} spec={spec} />
-              </li>
-            ))}
+            {neighbourhood.invariants.map(inv => {
+              const view = views.get(inv.id)
+              if (!view) return null
+              return (
+                <li key={inv.id} className="invariant-item">
+                  <div className="threat-row-meta">
+                    <span className="threat-id">{inv.id}</span>
+                    <InvariantStatus view={view} spec={spec} />
+                    <ReviewBadge review={inv.review} />
+                  </div>
+                  <p>{view.statement}</p>
+                  {view.statement !== inv.statement && (
+                    <details className="base-wording">
+                      <summary>Base wording</summary>
+                      <p>{inv.statement}</p>
+                    </details>
+                  )}
+                  <CitationList citations={inv.source} owner={inv.id} spec={spec} />
+                  {view.effect && (
+                    <CitationList
+                      citations={view.effect.source}
+                      owner={view.effect.id}
+                      spec={spec}
+                    />
+                  )}
+                </li>
+              )
+            })}
           </ul>
 
           <h3>TAP effects</h3>
@@ -160,7 +216,7 @@ export function ThreatDialog({
                         <ReviewBadge review={e.review} />
                       </div>
                       <p>{e.description}</p>
-                      <CitationList citations={e.source} spec={spec} />
+                      <CitationList citations={e.source} owner={e.id} spec={spec} />
                     </li>
                   ))}
                 </ul>

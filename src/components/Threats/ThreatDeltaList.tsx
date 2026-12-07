@@ -1,36 +1,25 @@
-import type { invariantCounts, ThreatDeltaRow } from '../../threat-model/resolve'
-import type { SpecData } from '../../types'
-import { ReviewBadge } from './ReviewBadge'
 import {
-  formatInvariantFooter,
-  interactionAnchorId,
-  matchingInteractions,
-  responsibleTapSets,
-  tapSetLabel,
-} from './threat-view'
+  invariantCounts,
+  type ResolvedInvariant,
+  type ThreatDeltaRow,
+} from '../../threat-model/resolve'
+import type { SpecData } from '../../types'
+import { InvariantStatus } from './InvariantStatus'
+import { ReviewBadge } from './ReviewBadge'
+import { TapSets } from './TapSet'
+import { changedInvariantViews, formatInvariantFooter, responsibleTapSets } from './threat-view'
 
 interface Props {
   rows: ThreatDeltaRow[]
-  counts: ReturnType<typeof invariantCounts>
+  invariants: ResolvedInvariant[]
   spec: SpecData
   activeTaps: Set<number>
   onOpen: (threatId: string) => void
 }
 
-function TapSet({ taps, spec }: { taps: number[]; spec: SpecData }) {
-  const label = tapSetLabel(taps)
-  const [interaction] = taps.length > 1 ? matchingInteractions(spec.tapInteractions, taps) : []
-  return interaction ? (
-    <a className="tap-set" href={`#${interactionAnchorId(interaction)}`}>
-      {label}
-    </a>
-  ) : (
-    <span className="tap-set">{label}</span>
-  )
-}
-
-export function ThreatDeltaList({ rows, counts, spec, activeTaps, onOpen }: Props) {
+export function ThreatDeltaList({ rows, invariants, spec, activeTaps, onOpen }: Props) {
   const selected = [...activeTaps].sort((a, b) => a - b)
+  const changed = changedInvariantViews(invariants)
   return (
     <>
       <p className="threat-selected">
@@ -48,9 +37,7 @@ export function ThreatDeltaList({ rows, counts, spec, activeTaps, onOpen }: Prop
               </button>
               <div className="threat-row-meta">
                 <span className="threat-id">{row.threat.id}</span>
-                {responsibleTapSets(row.effects).map(taps => (
-                  <TapSet key={taps.join('+')} taps={taps} spec={spec} />
-                ))}
+                <TapSets sets={responsibleTapSets(row.effects)} spec={spec} />
                 {!row.defended && <span className="no-defence">No defence recorded</span>}
                 <ReviewBadge review={row.threat.review} />
               </div>
@@ -58,7 +45,25 @@ export function ThreatDeltaList({ rows, counts, spec, activeTaps, onOpen }: Prop
           </li>
         ))}
       </ul>
-      <p className="threat-footer">{formatInvariantFooter(counts)}</p>
+      <details className="threat-footer">
+        <summary>{formatInvariantFooter(invariantCounts(invariants))}</summary>
+        {changed.length === 0 ? (
+          <p>No selected TAP changes an invariant.</p>
+        ) : (
+          <ul className="invariant-changes">
+            {changed.map(view => (
+              <li key={view.invariant.id}>
+                <div className="threat-row-meta">
+                  <span className="threat-id">{view.invariant.id}</span>
+                  <InvariantStatus view={view} spec={spec} />
+                  <ReviewBadge review={view.invariant.review} />
+                </div>
+                <p>{view.statement}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
     </>
   )
 }
