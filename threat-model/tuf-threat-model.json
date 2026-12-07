@@ -8668,6 +8668,1000 @@
       "review": {
         "state": "unreviewed"
       }
+    },
+    {
+      "id": "EFF-506",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-DELEG-09",
+      "taps": [8],
+      "description": "Under TAP 8 a delegated role's trusted keys and threshold start from the delegation entry and then follow the role's verified rotate files.",
+      "statement": "A client verifies each delegated targets metadata file against the keys and threshold in the delegation entry of the delegator on the current search path, as updated by that role's verified rotate files, counting at most one signature per key, and never reuses a verification made through a different delegator.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "The client will start with the keys listed in the delegation as trusted keys for this role.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        },
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-507",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-01",
+      "taps": [8],
+      "description": "Under TAP 8 the keys and threshold that a targets role's signatures are counted against come from its rotate chain once a rotate file exists.",
+      "statement": "Metadata for a role is accepted only when at least the role's trusted threshold of verified signatures is present from distinct keyids trusted for that role, where the keys and threshold come from the trusted delegating metadata or, for a targets role with rotate files, from the last verified rotate file of its chain, and a keyid appearing more than once in the signatures list counts at most once.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        },
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Rotate file",
+          "excerpt": "The value of THRESHOLD is its new value.",
+          "hash": "043dc6687511837f8edd49c4cd8296bb89ae2eb21a8b67bd5adaa724b252a2f1"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-508",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-01",
+      "taps": [8, 12],
+      "description": "With TAPs 8 and 12 both on, threshold counting deduplicates by key, and the keys and threshold for a targets role follow its rotate chain.",
+      "statement": "Metadata for a role is accepted only when signatures that verify against at least the role's trusted threshold of distinct keys, compared by a standardised key representation, are present, where the keys and threshold are those the delegating metadata lists for that role or, for a targets role with rotate files, those the last verified rotate file of its chain lists, and a key counts at most once however many keyids or signature entries refer to it.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        },
+        {
+          "kind": "tap",
+          "tap": 12,
+          "section": "Specification",
+          "excerpt": "Clients MUST use each key only once during a given signature verification.",
+          "hash": "97acfa4a7b39e82c557580d50455257669fedb76885bbee0a0196b550fe5994b"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-509",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-01",
+      "taps": [8, 16],
+      "description": "With TAPs 8 and 16 both on, a targets role's keys follow its rotate chain, and snapshot Merkle metadata is authenticated by the timestamp merkle_root instead of signatures.",
+      "statement": "Metadata for a role is accepted only when at least the role's trusted threshold of verified signatures is present from distinct keyids trusted for that role, where the keys and threshold come from the trusted delegating metadata or, for a targets role with rotate files, from the last verified rotate file of its chain, counting a repeated keyid at most once, except that when timestamp contains merkle_root a snapshot Merkle metadata file needs no signatures and is accepted only after its path reconstructs that merkle_root.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "Note that snapshot Merkle metadata files do not need to be signed by a snapshot key because the path information will be verified based on the Merkle root provided in timestamp.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-510",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-01",
+      "taps": [8, 12, 16],
+      "description": "With TAPs 8, 12 and 16 all on, counting deduplicates by key, a targets role's keys follow its rotate chain, and snapshot Merkle metadata is authenticated by merkle_root.",
+      "statement": "Metadata for a role is accepted only when signatures that verify against at least the role's trusted threshold of distinct keys, compared by a standardised key representation, are present, where the keys and threshold are those the delegating metadata lists for that role or, for a targets role with rotate files, those the last verified rotate file of its chain lists, and a key counts at most once however many keyids or signature entries refer to it, except that when timestamp contains merkle_root a snapshot Merkle metadata file needs no signatures and is accepted only after its path reconstructs that merkle_root.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        },
+        {
+          "kind": "tap",
+          "tap": 12,
+          "section": "Specification",
+          "excerpt": "Clients MUST use each key only once during a given signature verification.",
+          "hash": "97acfa4a7b39e82c557580d50455257669fedb76885bbee0a0196b550fe5994b"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "Note that snapshot Merkle metadata files do not need to be signed by a snapshot key because the path information will be verified based on the Merkle root provided in timestamp.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-511",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-11",
+      "taps": [8],
+      "description": "Under TAP 8 a targets role's signing keys may be listed by a verified rotate file instead of the delegating metadata.",
+      "statement": "A signature counts towards a role's threshold only if its key is listed for that role by the delegating metadata or, for a targets role with rotate files, by the last verified rotate file of that role's chain, never because the key appears elsewhere in those files or is trusted for another role.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Rotate file",
+          "excerpt": "The keys specify the new valid keys and associated key ids (which may be a subset or superset of the old ones).",
+          "hash": "043dc6687511837f8edd49c4cd8296bb89ae2eb21a8b67bd5adaa724b252a2f1"
+        },
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Client workflow",
+          "excerpt": "If a rotate file is successfully verified, the client will update the set of trusted keys for this role to be the set listed in the rotate files.",
+          "hash": "ed42e20565f2fa19e9b072e2307e78deb130987f44e858a05824af0335e1d2bb"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-512",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-12",
+      "taps": [8],
+      "description": "Under TAP 8 the key object for a rotated-in key, including its keytype and scheme, is the one in the verified rotate file.",
+      "statement": "Each signature is verified using only the keytype and scheme recorded in the signed key object of the delegating metadata or, for a key introduced by a verified rotate file, of that rotate file, never a scheme or algorithm named in the signatures list or inferred from the signature.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Rotate file",
+          "excerpt": "Where ROLE, KEYID, KEY, and THRESHOLD are as defined in the original tuf specification.",
+          "hash": "043dc6687511837f8edd49c4cd8296bb89ae2eb21a8b67bd5adaa724b252a2f1"
+        },
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Rotate file",
+          "excerpt": "The keys specify the new valid keys and associated key ids (which may be a subset or superset of the old ones).",
+          "hash": "043dc6687511837f8edd49c4cd8296bb89ae2eb21a8b67bd5adaa724b252a2f1"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-513",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-12",
+      "taps": [8, 18],
+      "description": "With TAPs 8 and 18 both on, rotate files may list sigstore-oidc keys, whose signatures are verified with the key in the bundled Fulcio certificate.",
+      "statement": "Each signature is verified using only the keytype and scheme recorded in the signed key object of the delegating metadata or, for a key introduced by a verified rotate file, of that rotate file, never a scheme or algorithm named in the signatures list or inferred from the signature, except that for a sigstore-oidc key the verification key is the one in the bundled Fulcio certificate, used only after that certificate passes the offline verification INV-ROOT-22 describes.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Interoperability with Fulcio TAP",
+          "excerpt": "the `sigstore-oidc` keytype may be used in the rotate file as a KEY and this keytype may also be used to sign the rotate file.",
+          "hash": "cf427130d30b4e75d9d71b26333279024b017af2022777e342ea79cae8bff509"
+        },
+        {
+          "kind": "tap",
+          "tap": 18,
+          "section": "Verification",
+          "excerpt": "Verify the signature on the TUF metadata using the key from the Fulcio certificate.",
+          "hash": "5920d3dd2c606bb849b67cdaa12926639faeb1ee99a97b2698f10b3c0b08e44a"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-514",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-DELEG-22",
+      "taps": [8, 13],
+      "description": "With TAPs 8 and 13 both on, a mapped top-level targets role starts from the mapping's keys and can rotate them like any targets role.",
+      "statement": "When a TAP 13 targets mapping is configured, the client uses the named targets metadata as its top-level targets role, verifies it against the mapping's keys and threshold as updated by that role's verified rotate files, instead of the root metadata's targets keys, and refuses a mapping that gives a name without keys.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 8,
+          "section": "Abstract",
+          "excerpt": "The key rotation mechanism is designed to be used by any targets roles.",
+          "hash": "362a168a731bf2292a453845028ded65a6497dd88cac072467f389f0beaa2105"
+        },
+        {
+          "kind": "tap",
+          "tap": 13,
+          "section": "Specification",
+          "excerpt": "also provides support for cases where the key needs to be rotated or changed and the key is still accessible to the developer.",
+          "hash": "5768fc8ce66f2e4648194bf1a097872303b4ed24c1d766901f29fbf71c6c4c6e"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-515",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-DELEG-07",
+      "taps": [3],
+      "description": "Under TAP 3 a matching multi-role delegation yields the earliest role's target info that reaches min_roles_in_agreement, not the first entry found.",
+      "statement": "A client searches delegations in pre-order depth-first order starting at the top-level targets role, visits each delegator's delegations in their listed order, and returns the first target entry found, except that for a matching multi-role delegation the result is the target info of the earliest listed role whose info min_roles_in_agreement roles agree on, as INV-DELEG-19 describes.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 3,
+          "section": "Resolving multi-role delegations",
+          "excerpt": "As in the previous version of the specification, delegations continue to be searched in descending order of priority.",
+          "hash": "529c83e8e069c4dd0c2cbdb1987f1c66e6a5273a3f0843e308a931c2af79d986"
+        },
+        {
+          "kind": "tap",
+          "tap": 3,
+          "section": "Resolving multi-role delegations",
+          "excerpt": "The most-prior (earliest) role in the list of roles, that specifies target metadata agreed to by enough roles to reach min_roles_in_agreement, wins.",
+          "hash": "529c83e8e069c4dd0c2cbdb1987f1c66e6a5273a3f0843e308a931c2af79d986"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-516",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-05",
+      "taps": [5],
+      "description": "Under TAP 5 root is downloaded from the URL list for the root role in trusted root, and not updated at all when that list is empty.",
+      "statement": "Unless the trusted root lists URLs for the root role, the client updates root by fetching VERSION.root.json for each successive version from its trusted version until one is unavailable, verifying each in turn, and never trusts a later root without verifying every intermediate version; when that URL list is non-empty the client downloads root from those URLs in order, and when it is empty the client does not update root.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "Downloading metadata and target files",
+          "excerpt": "If R is empty, then this metadata file shall not be updated.",
+          "hash": "e9253b1e7d18203387aeb8b8134f9406a9d94b696e62b089f385e4df6494b231"
+        },
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "Downloading metadata and target files",
+          "excerpt": "If R is not empty, then this metadata file shall be downloaded in order from each URL in R until it is found.",
+          "hash": "e9253b1e7d18203387aeb8b8134f9406a9d94b696e62b089f385e4df6494b231"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-517",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-13",
+      "taps": [5],
+      "description": "Under TAP 5 a top-level role with a URL list in root is fetched from those URLs instead of the consistent-snapshot filename, and not updated when the list is empty.",
+      "statement": "When the trusted root sets consistent_snapshot to true, the client fetches snapshot as VERSION.snapshot.EXT with the version from the trusted timestamp and targets metadata as VERSION.FILENAME.EXT with the version from the trusted snapshot, and fetches timestamp without a prefix, except that a top-level role whose URL list in trusted root is non-empty is fetched from those URLs in order and one whose list is empty is not updated.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "The new root metadata file format",
+          "excerpt": "Otherwise, if this list is specified, and not empty, then the metadata file shall be downloaded from each URL, using the order specified in this list, until it is found.",
+          "hash": "c5d3fdc001d8f762f33a006fbb762bd7eb3567c94ca58865b31c1d7701fdfce3"
+        },
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "The new root metadata file format",
+          "excerpt": "If this list is specified, but empty, then this metadata file shall not be updated at all.",
+          "hash": "c5d3fdc001d8f762f33a006fbb762bd7eb3567c94ca58865b31c1d7701fdfce3"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-518",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-03",
+      "taps": [14],
+      "description": "Under TAP 14 the first root of a higher specification version is trusted by the digest a verified root lists for it, without a signature from the previous root's keys.",
+      "statement": "Root version N+1 is trusted only if it carries a threshold of verified signatures from the root keys of trusted version N and a threshold of verified signatures from the root keys it lists itself, except that the first root of a higher specification version is trusted because its digest matches the root-digest that the trusted root lists for that version in supported_versions.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "How a repository updates",
+          "excerpt": "The `supported_versions` field will contain the filename and a secure hash of the first root metadata file that should be used in the new specification version.",
+          "hash": "516e5a3f351685c52f7b4163dae20b148cf83e4eacda501ee8884d20d05dea83"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Changes to the update process",
+          "excerpt": "The client will verify that the hash of this file matches the digest listed in the current root metadata. If so, the client will set their trusted root metadata to the downloaded file.",
+          "hash": "6421821f9a1b000a6e718483c122bd293ff31c6d51471ecb8eca709a0c486380"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-519",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-04",
+      "taps": [14],
+      "description": "Under TAP 14 a new specification version starts its own root chain, whose versioning scheme may differ, from a root trusted by digest.",
+      "statement": "A downloaded root is trusted only if its version field is exactly the trusted root's version plus one, except the first root of a higher specification version, which is trusted by its root-digest in supported_versions and starts that version's root chain.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "How a repository updates",
+          "excerpt": "Second, the root metadata format or versioning scheme may change between major specification versions.",
+          "hash": "516e5a3f351685c52f7b4163dae20b148cf83e4eacda501ee8884d20d05dea83"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Changes to the update process",
+          "excerpt": "The client will verify that the hash of this file matches the digest listed in the current root metadata. If so, the client will set their trusted root metadata to the downloaded file.",
+          "hash": "6421821f9a1b000a6e718483c122bd293ff31c6d51471ecb8eca709a0c486380"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-520",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-05",
+      "taps": [14],
+      "description": "Under TAP 14 a client moving to a higher specification version takes that version's first root from the location in its trusted root and trusts it by digest.",
+      "statement": "The client updates root by fetching VERSION.root.json for each successive version from its trusted version until one is unavailable, verifying each in turn, and never trusts a later root without verifying every intermediate version, except that when it moves to a higher specification version it takes the first root of that version from the location given in supported_versions of its trusted root and trusts it because its digest matches the root-digest listed there.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Changes to the update process",
+          "excerpt": "If the client will be using a higher specification version than on their previous update, they will update their trusted root metadata by downloading the metadata available in the new specification version's directory at the root metadata location specified in the currently trusted root metadata.",
+          "hash": "6421821f9a1b000a6e718483c122bd293ff31c6d51471ecb8eca709a0c486380"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Changes to the update process",
+          "excerpt": "The client will verify that the hash of this file matches the digest listed in the current root metadata. If so, the client will set their trusted root metadata to the downloaded file.",
+          "hash": "6421821f9a1b000a6e718483c122bd293ff31c6d51471ecb8eca709a0c486380"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-521",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-05",
+      "taps": [5, 14],
+      "description": "With TAPs 5 and 14 both on, root follows the TAP 5 URL list rules within a specification version and moves to a higher version by root-digest.",
+      "statement": "Unless the trusted root lists URLs for the root role, the client updates root by fetching VERSION.root.json for each successive version from its trusted version until one is unavailable, verifying each in turn, and never trusts a later root without verifying every intermediate version; when that URL list is non-empty the client downloads root from those URLs in order, and when it is empty the client does not update root; and when it moves to a higher specification version it takes the first root of that version from the location given in supported_versions of its trusted root and trusts it because its digest matches the root-digest listed there.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "Downloading metadata and target files",
+          "excerpt": "If R is empty, then this metadata file shall not be updated.",
+          "hash": "e9253b1e7d18203387aeb8b8134f9406a9d94b696e62b089f385e4df6494b231"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Changes to the update process",
+          "excerpt": "If the client will be using a higher specification version than on their previous update, they will update their trusted root metadata by downloading the metadata available in the new specification version's directory at the root metadata location specified in the currently trusted root metadata.",
+          "hash": "6421821f9a1b000a6e718483c122bd293ff31c6d51471ecb8eca709a0c486380"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-522",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-20",
+      "taps": [4, 14],
+      "description": "With TAPs 4 and 14 both on, repositories in a mapping may use different specification versions and hash algorithms, so each repository's hashes are verified independently.",
+      "statement": "Under a multi-repository mapping the client accepts a target only when at least the mapping's threshold of its repositories, each verified independently under its own specification version, point to the same target file and the file matches the hashes each of them lists, verifying hashes of different algorithms independently, and a terminating mapping that fails ends the search.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 4,
+          "section": "Specification",
+          "excerpt": "Verification occurs if the length and hashes about the target match across a threshold of repositories (per element D).",
+          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Multiple Repositories",
+          "excerpt": "The update will only be considered valid if valid metadata from both repositories point to the same target file, and it matches the hashes provided by each repository.",
+          "hash": "61ac79b90e2751e34331638cdcaabc4cda5951c278be3855dff5f9a86b434c00"
+        },
+        {
+          "kind": "tap",
+          "tap": 14,
+          "section": "Multiple Repositories",
+          "excerpt": "Note that different TUF versions may use different hashing algorithms. If this is the case, both hashes should be verified independently.",
+          "hash": "61ac79b90e2751e34331638cdcaabc4cda5951c278be3855dff5f9a86b434c00"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-523",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-16",
+      "taps": [13],
+      "description": "Under TAP 13 the top-level targets keys come from client-side mapping metadata instead of metadata chained to the trusted root.",
+      "statement": "Trust in any key derives only from TUF metadata chained to the trusted root or, for the top-level targets role under a TAP 13 targets mapping, from the keys in that client-side mapping metadata, and no transport security or external certificate authority confers authority on metadata or keys.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 13,
+          "section": "Specification",
+          "excerpt": "Additionally, instead of verifying the targets metadata file using the key in the root metadata in step 4.0, verification must use the keys listed in the mapping metadata.",
+          "hash": "5768fc8ce66f2e4648194bf1a097872303b4ed24c1d766901f29fbf71c6c4c6e"
+        },
+        {
+          "kind": "tap",
+          "tap": 13,
+          "section": "Specification",
+          "excerpt": "Note that both the name and the key MUST be specified.",
+          "hash": "5768fc8ce66f2e4648194bf1a097872303b4ed24c1d766901f29fbf71c6c4c6e"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-524",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-16",
+      "taps": [13, 18],
+      "description": "With TAPs 13 and 18 both on, top-level targets keys may come from a client-side mapping and delegated keys may be certified by Fulcio.",
+      "statement": "Trust in any key derives only from TUF metadata chained to the trusted root, except that the top-level targets keys may come from a client-side TAP 13 targets mapping and a targets delegation may name a sigstore-oidc identity whose ephemeral key is certified by the Fulcio instance anchored in the Sigstore root of trust, and transport security never confers authority.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 13,
+          "section": "Specification",
+          "excerpt": "Additionally, instead of verifying the targets metadata file using the key in the root metadata in step 4.0, verification must use the keys listed in the mapping metadata.",
+          "hash": "5768fc8ce66f2e4648194bf1a097872303b4ed24c1d766901f29fbf71c6c4c6e"
+        },
+        {
+          "kind": "tap",
+          "tap": 18,
+          "section": "Delegation format",
+          "excerpt": "The root certificate or certificate chain for the Fulcio server MUST be obtained using the Sigstore [root of trust](https://github.com/sigstore/root-signing). The client MUST use a single Fulcio instance.",
+          "hash": "d9c4dad66ecd8faf3ecddd50c52c8a9f1300c1432de5ca03b4f32f70ae25bc3e"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-525",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-DELEG-04",
+      "taps": [15],
+      "description": "Under TAP 15 a succinct_roles delegation has no paths or path_hash_prefixes; a target matches the bin its path hash selects.",
+      "statement": "A client trusts a target entry only if the target path matches every delegation on the chain from the top-level targets role to the role that lists it, through paths or path_hash_prefixes or, for a succinct_roles delegation, because the role is the bin selected by the first BIT_LENGTH bits of the SHA-256 of the target path.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 15,
+          "section": "Specification",
+          "excerpt": "As in the current use of hashed bin delegations, target files will be distributed to bins based on the SHA2-256 hash of the target path and a prefix associated with each bin.",
+          "hash": "77fce728c94ca88f901d3543bd94bae6c4526508236b6a6599065925d480cdea"
+        },
+        {
+          "kind": "tap",
+          "tap": 15,
+          "section": "Specification",
+          "excerpt": "Only one of `succinct_roles` or `roles` may be specified in a delegation.",
+          "hash": "77fce728c94ca88f901d3543bd94bae6c4526508236b6a6599065925d480cdea"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-526",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-02",
+      "taps": [16],
+      "description": "With merkle_root there is no single snapshot file version in timestamp to compare; rollback of targets versions is checked through leaves and auditors.",
+      "statement": "The snapshot version listed in a new timestamp is greater than or equal to the snapshot version listed in the trusted timestamp, or the new timestamp is rejected; when timestamp contains merkle_root in place of a single snapshot file, rollback of targets metadata versions is checked through verified snapshot Merkle leaves and auditors instead.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Specification",
+          "excerpt": "This proposal replaces the single snapshot metadata file with a snapshot Merkle metadata file for each targets metadata file.",
+          "hash": "de7409918e101ccc7d907e9c478e8a22b03e1d5da5e11ee559b777516cdbdb4e"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "If this field is included, the client should use snapshot Merkle metadata to verify updates instead:",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Rationale",
+          "excerpt": "In order to prevent rollback attacks between Merkle trees, this proposal introduces third-party auditors.",
+          "hash": "3658d644a8cd119b6b95ebd7e35f9cc0927c2d1c666c105f5f686702657d6d94"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-527",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-08",
+      "taps": [16],
+      "description": "Snapshot Merkle metadata files carry only leaf contents and a path, so their freshness comes from the timestamp whose merkle_root they reconstruct.",
+      "statement": "The client never uses a timestamp, snapshot or targets metadata file whose expiry is not later than the fixed update start time, including a trusted file kept because the new copy had an equal version; snapshot Merkle metadata files carry no expiry and are used only when they reconstruct the merkle_root of an unexpired trusted timestamp.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "This file must contain the leaf contents and the path to the root of the Merkle tree.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "Note that snapshot Merkle metadata files do not need to be signed by a snapshot key because the path information will be verified based on the Merkle root provided in timestamp.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-528",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-11",
+      "taps": [16],
+      "description": "With merkle_root the client does not keep version information for every targets metadata file; auditors provide the cross-tree rollback check.",
+      "statement": "The client persists each accepted timestamp and snapshot and uses the persisted copies as the trusted metadata for version comparisons in later update cycles; when timestamp contains merkle_root the client persists the timestamp but need not hold version information for every targets metadata file.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Rationale",
+          "excerpt": "This achieves rollback protection without every client having to store the version information for every targets metadata file.",
+          "hash": "3658d644a8cd119b6b95ebd7e35f9cc0927c2d1c666c105f5f686702657d6d94"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-529",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-13",
+      "taps": [16],
+      "description": "With merkle_root there is no single snapshot file to fetch by version; the client fetches snapshot Merkle metadata per targets file it updates.",
+      "statement": "When the trusted root sets consistent_snapshot to true, the client fetches snapshot as VERSION.snapshot.EXT with the version from the trusted timestamp and targets metadata as VERSION.FILENAME.EXT with the version from the trusted snapshot, and fetches timestamp without a prefix, except that when timestamp contains merkle_root there is no single snapshot file, and the client fetches the snapshot Merkle metadata file of each targets metadata file it updates and takes targets versions from verified leaves.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Specification",
+          "excerpt": "This proposal replaces the single snapshot metadata file with a snapshot Merkle metadata file for each targets metadata file.",
+          "hash": "de7409918e101ccc7d907e9c478e8a22b03e1d5da5e11ee559b777516cdbdb4e"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree verification",
+          "excerpt": "If this field is present, the client will download the snapshot Merkle metadata file only for the targets metadata the client is attempting to update.",
+          "hash": "732eb6032dc6065cd140badb50d538c01ad675c2952e4f9b2f1f909b2af9dcf4"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-530",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-13",
+      "taps": [5, 16],
+      "description": "With TAPs 5 and 16 both on, top-level roles with URL lists follow TAP 5 and snapshot information comes from per-file snapshot Merkle metadata.",
+      "statement": "When the trusted root sets consistent_snapshot to true, the client fetches snapshot as VERSION.snapshot.EXT with the version from the trusted timestamp and targets metadata as VERSION.FILENAME.EXT with the version from the trusted snapshot, and fetches timestamp without a prefix, except that a top-level role whose URL list in trusted root is non-empty is fetched from those URLs in order and one whose list is empty is not updated, and when timestamp contains merkle_root there is no single snapshot file, and the client fetches the snapshot Merkle metadata file of each targets metadata file it updates and takes targets versions from verified leaves.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 5,
+          "section": "The new root metadata file format",
+          "excerpt": "Otherwise, if this list is specified, and not empty, then the metadata file shall be downloaded from each URL, using the order specified in this list, until it is found.",
+          "hash": "c5d3fdc001d8f762f33a006fbb762bd7eb3567c94ca58865b31c1d7701fdfce3"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Specification",
+          "excerpt": "This proposal replaces the single snapshot metadata file with a snapshot Merkle metadata file for each targets metadata file.",
+          "hash": "de7409918e101ccc7d907e9c478e8a22b03e1d5da5e11ee559b777516cdbdb4e"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-531",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-FRESH-15",
+      "taps": [16],
+      "description": "With snapshot Merkle trees the repository records targets versions in tree leaves and writes the tree root to timestamp instead of updating one snapshot file.",
+      "statement": "Repository tooling increments the version of every targets metadata file it changes and of timestamp whenever its contents change; without snapshot Merkle trees it also increments the snapshot version and updates the versions, lengths and hashes listed in snapshot and timestamp, and with them it records the new targets versions in the leaves of a new Merkle tree and writes that tree's root to timestamp as merkle_root.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "When the repository generates snapshot metadata, instead of putting the version information for all targets metadata files into a single file, it instead uses the version information to generate a Merkle tree.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Specification",
+          "excerpt": "The root of this Merkle tree is stored in timestamp metadata to allow for client verification.",
+          "hash": "de7409918e101ccc7d907e9c478e8a22b03e1d5da5e11ee559b777516cdbdb4e"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-532",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-09",
+      "taps": [16],
+      "description": "With snapshot Merkle trees the snapshot step produces unsigned per-file snapshot Merkle metadata, bound by merkle_root in timestamp.",
+      "statement": "Repository tooling publishes a change by writing new targets metadata, then the snapshot information that lists its version, then timestamp metadata that binds that snapshot information, with each signed file's version incremented and signed by a threshold of that role's keys; with snapshot Merkle trees the snapshot information is a set of unsigned snapshot Merkle metadata files and timestamp binds them through merkle_root.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Specification",
+          "excerpt": "The repository generates these snapshot Merkle metadata files by building a Merkle tree using all targets metadata files and storing the path to each targets metadata file in the snapshot Merkle metadata.",
+          "hash": "de7409918e101ccc7d907e9c478e8a22b03e1d5da5e11ee559b777516cdbdb4e"
+        },
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree generation",
+          "excerpt": "Note that snapshot Merkle metadata files do not need to be signed by a snapshot key because the path information will be verified based on the Merkle root provided in timestamp.",
+          "hash": "6388e0ef2ab2b4bd2b60ea106102cf411dc9215461bee5a04dcf6fdb251bceac"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-533",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-04",
+      "taps": [16],
+      "description": "With merkle_root the versions used to build targets metadata filenames come from verified snapshot Merkle leaves.",
+      "statement": "The client builds consistent-snapshot request filenames only from metadata it has already verified, taking versions from timestamp and snapshot metadata, or from snapshot Merkle leaves verified against merkle_root when timestamp contains one, and target hashes from targets metadata.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 16,
+          "section": "Merkle tree verification",
+          "excerpt": "Otherwise, the client will use the version information in the verified snapshot Merkle metadata to proceed with the update.",
+          "hash": "732eb6032dc6065cd140badb50d538c01ad675c2952e4f9b2f1f909b2af9dcf4"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-534",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-14",
+      "taps": [17],
+      "description": "TAP 17 lets a POUF choose a signature wrapper that signs payload bytes without canonicalisation or parsing before verification.",
+      "statement": "An implementation that uses a metadata format or signature wrapper other than the specification's signs either a canonical or deterministically decoded encoding or the exact payload bytes inside a wrapper that does not need the payload parsed before verification, carries every field the specification defines, and describes the format and wrapper in a POUF.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 17,
+          "section": "Specification",
+          "excerpt": "SHOULD avoid depending on canonicalization for security",
+          "hash": "5c9e5d483848e5d2cba63dc9b8f3c51f30e154a2dfddf5af3f8a9ccd5e4dea59"
+        },
+        {
+          "kind": "tap",
+          "tap": 17,
+          "section": "Specification",
+          "excerpt": "SHOULD NOT require the verifier to parse the payload before verifying",
+          "hash": "5c9e5d483848e5d2cba63dc9b8f3c51f30e154a2dfddf5af3f8a9ccd5e4dea59"
+        },
+        {
+          "kind": "tap",
+          "tap": 17,
+          "section": "Specification",
+          "excerpt": "every POUF that describes an implementation MUST choose a unique payload type",
+          "hash": "5c9e5d483848e5d2cba63dc9b8f3c51f30e154a2dfddf5af3f8a9ccd5e4dea59"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-535",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-12",
+      "taps": [18],
+      "description": "Under TAP 18 a sigstore-oidc signature is verified with the key in the Fulcio certificate carried in the signature bundle.",
+      "statement": "Each signature is verified using only the keytype and scheme recorded in the signed key object of the delegating metadata, never a scheme or algorithm named in the signatures list or inferred from the signature, except that for a sigstore-oidc key the verification key is the one in the bundled Fulcio certificate, used only after that certificate passes the offline verification INV-ROOT-22 describes.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 18,
+          "section": "Signature format",
+          "excerpt": "A signature using a Fulcio key MUST include the Fulcio certificate for use in verification.",
+          "hash": "b19b1d7ba41af5cdc08785d76106f70cbd471fd1d59a0ea82ecc2154dd6f88a3"
+        },
+        {
+          "kind": "tap",
+          "tap": 18,
+          "section": "Verification",
+          "excerpt": "Verify the signature on the TUF metadata using the key from the Fulcio certificate.",
+          "hash": "5920d3dd2c606bb849b67cdaa12926639faeb1ee99a97b2698f10b3c0b08e44a"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-536",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-01",
+      "taps": [19],
+      "description": "TAP 19 lets the POUF decide whether and how length applies to content-addressed targets.",
+      "statement": "The client caps every metadata and target download at a byte limit, the length in trusted metadata where one is given and otherwise an application-set maximum, and stops reading once the limit is exceeded, except that for a TAP 19 content-addressed target the length rule is the one its POUF defines.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 19,
+          "section": "Recording the Characteristics of the Target",
+          "excerpt": "This field may or may not be relevant, depending on the ecosystem. The POUF must specify how `length` is to be parsed.",
+          "hash": "c672e48d381e9ce402c3780327738594fdcaaf5fa72b59ea3188c0a25af1029c"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-537",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-19",
+      "taps": [19],
+      "description": "TAP 19 targets are identified by URIs and fetched through the ecosystem's interfaces instead of the repository's targets base URL.",
+      "statement": "Request URLs built from role names and target paths are encoded so that each request stays under the mirror's metadata or targets base URL, except that a TAP 19 target identified by a content-addressed URI is fetched through the interfaces of the ecosystem its scheme names, as its POUF describes.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 19,
+          "section": "Identifying the Target",
+          "excerpt": "As TUF is centered around regular file artifacts, each entry uses a path that is relative to the repository's base URL.",
+          "hash": "2854aa8a4fbc1dba5c0c64353de92a4d2870023fac5dce7466f17cf882487c0d"
+        },
+        {
+          "kind": "tap",
+          "tap": 19,
+          "section": "Auditing Ecosystems and their Hash Computation Routines",
+          "excerpt": "it requires implementations to trust various interfaces of those ecosystems such as those for fetching an artifact, calculating its hash, and so on.",
+          "hash": "8da30368e92ce602c27ddd5d9e27a86d2abb5d39daeab8fdc1884d9e2ff474a1"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-538",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-REPO-08",
+      "taps": [19],
+      "description": "TAP 19 targets live in their content-addressed ecosystem and may have no hashes field, so tooling does not write them as HASH.FILENAME.EXT files.",
+      "statement": "Repository tooling that writes consistent snapshots names each metadata file VERSION_NUMBER.FILENAME.EXT, writes each regular-file target once per listed hash as HASH.FILENAME.EXT, keeps timestamp.EXT unprefixed, refers to other files by their unprefixed names, and never rewrites an existing versioned file with different content; TAP 19 content-addressed targets stay in their ecosystem and are not written as target files.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 19,
+          "section": "Specification",
+          "excerpt": "If these artifacts, TUF metadata or otherwise, were stored in a content addressed system instead, they would each already be associated with a unique identifier by that system created using the content of the artifact.",
+          "hash": "017dd1951214d4d37930f91cde4f218cc09c939fc1772181145944f070395e2f"
+        },
+        {
+          "kind": "tap",
+          "tap": 19,
+          "section": "Identifying the Target",
+          "excerpt": "In these instances, the `hashes` field may be omitted.",
+          "hash": "2854aa8a4fbc1dba5c0c64353de92a4d2870023fac5dce7466f17cf882487c0d"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-539",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-14",
+      "taps": [21],
+      "description": "For ml-dsa keys TAP 21 signs a domain-separated pre-signing byte string built from the canonical metadata instead of the metadata itself.",
+      "statement": "Signatures are verified over the canonical form of the complete signed object, including fields the implementation does not recognise, or for ml-dsa keys over the TAP 21 pre-signing byte string that the verifier computes from that canonical form, and the client acts only on data covered by that verification.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 21,
+          "section": "Specification",
+          "excerpt": "The raw TUF metadata is NEVER signed, instead a pre-signing byte string is created with the following format, offering domain separation and versioning at the protocol level:",
+          "hash": "49fdf01319e9b4026473e4aa10464914ab01b2579aaedded4cd4c7f9300a7e24"
+        },
+        {
+          "kind": "tap",
+          "tap": 21,
+          "section": "Verification steps:",
+          "excerpt": "Verifier must reconstruct the exact signed bytes itself",
+          "hash": "0ea3f1cce4e347069233a027fb81418941dbaa3f399a017f1e2bce37743bac04"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
+    },
+    {
+      "id": "EFF-540",
+      "kind": "invariant",
+      "type": "relaxed",
+      "target": "INV-ROOT-14",
+      "taps": [17, 21],
+      "description": "With TAPs 17 and 21 both on, the wrapper defines the signed message, and for ml-dsa keys the verifier builds the pre-signing byte string from it.",
+      "statement": "Signatures are verified over the bytes that the implementation's documented signature wrapper defines as signed, which need not be a canonical form of the metadata, or for ml-dsa keys over the TAP 21 pre-signing byte string that the verifier computes from the message its protocol version defines, and the client acts only on data covered by that verification.",
+      "source": [
+        {
+          "kind": "tap",
+          "tap": 17,
+          "section": "Specification",
+          "excerpt": "SHOULD avoid depending on canonicalization for security",
+          "hash": "5c9e5d483848e5d2cba63dc9b8f3c51f30e154a2dfddf5af3f8a9ccd5e4dea59"
+        },
+        {
+          "kind": "tap",
+          "tap": 21,
+          "section": "Specification",
+          "excerpt": "The hash function and the canonicalization scheme for the message are specified by the version.",
+          "hash": "49fdf01319e9b4026473e4aa10464914ab01b2579aaedded4cd4c7f9300a7e24"
+        },
+        {
+          "kind": "tap",
+          "tap": 21,
+          "section": "Verification steps:",
+          "excerpt": "Verifier must reconstruct the exact signed bytes itself",
+          "hash": "0ea3f1cce4e347069233a027fb81418941dbaa3f399a017f1e2bce37743bac04"
+        }
+      ],
+      "review": {
+        "state": "unreviewed"
+      }
     }
   ],
   "noEffectTaps": [
