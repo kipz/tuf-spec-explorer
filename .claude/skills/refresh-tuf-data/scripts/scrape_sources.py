@@ -315,8 +315,12 @@ def split_tap_sections(text: str) -> dict[str, str]:
     return sections
 
 
+def collapse_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def section_hash(body: str) -> str:
-    return hashlib.sha256(re.sub(r"\s+", " ", body).strip().encode("utf-8")).hexdigest()
+    return hashlib.sha256(collapse_whitespace(body).encode("utf-8")).hexdigest()
 
 
 def spec_section_diff(spec_dir: Path, from_version: str, offline: bool) -> dict[str, object]:
@@ -678,6 +682,8 @@ def cited_text(
     citation: dict, spec_sections: dict[str, str], tap_sections: dict[int, dict[str, str]]
 ) -> tuple[str | None, str | None]:
     """Return (text, problem). Exactly one is None."""
+    if citation.get("kind") not in ("spec", "tap"):
+        return None, f"malformed citation (kind is {citation.get('kind')!r}, expected 'spec' or 'tap')"
     if citation.get("kind") == "spec":
         if not spec_sections:
             return None, "extraction failure (no spec sections were extracted)"
@@ -697,9 +703,12 @@ def cited_text(
 def check_catalogue(
     catalogue: dict, spec_sections: dict[str, str], tap_sections: dict[int, dict[str, str]]
 ) -> Report:
-    """Every citation's stored hash must match the text it cites now. An empty
-    extraction is a failure, never a clean result."""
+    """Every citation's stored hash must match the text it cites now, and its
+    excerpt must appear in that text. An empty extraction is a failure, never a
+    clean result. The group is always present so a consumer can tell a clean
+    check from one that did not run."""
     report = Report()
+    report.groups.setdefault(THREAT_MODEL_GROUP, [])
     for entity_id, citation in iter_citations(catalogue):
         label = (
             f"spec {citation.get('anchor')!r}"
@@ -709,7 +718,16 @@ def check_catalogue(
         text, problem = cited_text(citation, spec_sections, tap_sections)
         if problem:
             report.add(THREAT_MODEL_GROUP, f"{entity_id}: {label}: {problem}")
-        elif not citation.get("hash"):
+            continue
+        excerpt = collapse_whitespace(citation.get("excerpt", ""))
+        if not excerpt:
+            report.add(THREAT_MODEL_GROUP, f"{entity_id}: {label}: excerpt is empty")
+        elif excerpt not in collapse_whitespace(text):
+            report.add(
+                THREAT_MODEL_GROUP,
+                f"{entity_id}: {label}: excerpt not found in the cited section",
+            )
+        if not citation.get("hash"):
             report.add(THREAT_MODEL_GROUP, f"{entity_id}: {label}: not yet hashed")
         elif citation["hash"] != section_hash(text):
             report.add(
@@ -968,6 +986,7 @@ def main() -> int:
             subprocess.run(["npx", "prettier", "--write", str(catalogue_path)], check=True, cwd=repo_root)
             print(f"hashed {hashed} citation(s) in {catalogue_path}")
         for group, messages in check_catalogue(catalogue, spec_sections, tap_sections).groups.items():
+            report.groups.setdefault(group, [])
             for message in messages:
                 report.add(group, message)
 

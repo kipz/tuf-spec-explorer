@@ -44,6 +44,7 @@ from scrape_sources import (  # noqa: E402
     split_tap_sections,
     sync_repo,
     validate_upstream,
+    write_catalogue_hashes,
 )
 
 SPEC_METADATA = """<pre class='metadata'>
@@ -770,6 +771,44 @@ class CheckCatalogueTests(unittest.TestCase):
         self.assertIn("ATK-1", text)
         self.assertIn("EFF-1", text)
 
+
+    def test_clean_check_still_reports_the_group(self):
+        cat = self.catalogue(self.spec_citation(hash=section_hash("spec text")))
+        report = check_catalogue(cat, self.SPEC, self.TAPS)
+        self.assertEqual(report.groups, {"Threat model (threat-model/)": []})
+
+    def test_excerpt_absent_from_section_is_flagged(self):
+        cite = self.spec_citation(excerpt="words the section never says", hash=section_hash("spec text"))
+        msgs = self.messages(self.catalogue(cite))
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("INV-1", msgs[0])
+        self.assertIn("excerpt not found", msgs[0])
+
+    def test_excerpt_matches_across_whitespace_differences(self):
+        spec = {"anchor-a": "Root  metadata\n   is trusted."}
+        cite = self.spec_citation(
+            excerpt="Root metadata is\ntrusted.", hash=section_hash("Root metadata is trusted.")
+        )
+        self.assertEqual(self.messages(self.catalogue(cite), spec=spec), [])
+
+    def test_empty_excerpt_is_flagged(self):
+        cite = self.tap_citation(excerpt="  ", hash=section_hash("tap text"))
+        msgs = self.messages(self.catalogue(cite))
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("excerpt", msgs[0])
+
+    def test_citation_without_kind_is_malformed(self):
+        cite = {"anchor": "anchor-a", "excerpt": "e", "hash": section_hash("spec text")}
+        msgs = self.messages(self.catalogue(cite))
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("INV-1", msgs[0])
+        self.assertIn("malformed citation", msgs[0])
+        self.assertNotIn("extraction failure", msgs[0])
+
+    def test_writing_hashes_refuses_a_malformed_citation(self):
+        cat = self.catalogue({"anchor": "anchor-a", "excerpt": "e"})
+        with self.assertRaisesRegex(ParseError, "malformed citation"):
+            write_catalogue_hashes(cat, self.SPEC, self.TAPS)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

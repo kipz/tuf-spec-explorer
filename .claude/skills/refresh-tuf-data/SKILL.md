@@ -54,7 +54,9 @@ what a clean report does and does not prove.
 
 The threat model group checks every citation in the catalogue. Each citation stores a SHA-256 of the
 section it cites, and the script reports, naming the owning entity's id, a citation whose text changed,
-whose section is missing, that has no hash yet, or whose source extracted no sections at all.
+whose section is missing, whose excerpt does not appear in that section (compared with whitespace
+collapsed), that has no hash yet, that has no valid `kind`, or whose source extracted no sections at all.
+In `--json` output the group is present, as an empty list, whenever the check ran and found nothing.
 `--write-catalogue-hashes threat-model/tuf-threat-model.json` fills the hash on every citation from the
 current text. Write hashes when you create a citation, and again at review once you have re-read the
 cited text, because a fresh hash records that the entity matches the text as it is now.
