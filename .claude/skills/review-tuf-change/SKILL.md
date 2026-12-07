@@ -1,0 +1,88 @@
+---
+name: review-tuf-change
+description: Review a pull request against the security invariants in the TUF threat model catalogue (threat-model/tuf-threat-model.json). Use whenever the user asks to review, check or security-review a PR to the TUF specification (theupdateframework/specification), the TAPs repository (theupdateframework/taps), a TUF client library (python-tuf, go-tuf, tuf-js and others) or repository tooling (tuf-on-ci, RSTUF), or asks whether a change breaks a TUF invariant. Accepts a PR URL and an optional --taps list such as --taps 4,16. Does not apply to PRs outside TUF; it reports those as out of scope.
+---
+
+# Review a TUF change against the threat model
+
+The catalogue `threat-model/tuf-threat-model.json` lists security invariants for TUF, grouped by area: `ROOT` (keys, thresholds, root rotation), `DELEG` (delegations and target resolution), `FRESH` (versions, expiry, rollback, freshness) and `REPO` (downloads, mirrors, metadata parsing, repository tooling). This skill reads a PR diff and says, for each invariant in force, whether the change holds it, violates it, or is not assessed. It reads the catalogue only. It never edits it.
+
+Read `threat-model/README.md` for the ID and review-state formats if you have not seen them.
+
+## Input
+
+A PR URL, and optionally `--taps 4,16`. Without `--taps` the skill works out which TAPs apply (step 3).
+
+## Steps
+
+### 1. Fetch the diff
+
+```bash
+gh auth switch --user kipz   # for theupdateframework/*; use the account that owns the repo otherwise
+gh pr view <url> --json title,body,baseRefName,headRefOid,files
+gh pr diff <url>
+```
+
+Record the repository, the PR number and `headRefOid`. If the diff is too large to read in one pass, read it file by file; a file you did not read is "Uncovered".
+
+### 2. Classify the scope
+
+| Repository | Scope |
+| --- | --- |
+| `theupdateframework/specification`, `theupdateframework/taps` | `spec` |
+| A client library listed in `implementations[]` of `src/tuf-spec-data.json` with a `githubUrl` (python-tuf, go-tuf, tuf-js, rust-tuf, sigstore-go and so on) | `client` |
+| Repository tooling: tuf-on-ci, rstuf (`repository-service-tuf/repository-service-tuf`), and other code that writes or signs metadata | `repository-tooling` |
+| Anything else | `out-of-scope` |
+
+`src/tuf-spec-data.json` is optional here. If it is not available, classify by the names above and say so in the scope line. A repository that is a TUF client but not on the list is `client`; say how you decided.
+
+For `out-of-scope`, stop. Report "Out of scope" using the format in `references/verdict-format.md` and give no invariant verdicts. A PR in a TUF repository that touches only unrelated files (CI, docs, dependencies with no TUF logic) is in scope, but every invariant is "not assessed" and the changed files go under "Uncovered changes".
+
+### 3. Resolve the TAPs
+
+Invariants depend on which TAPs the code or text implements. Take the first source that applies and report which one you used.
+
+1. **Argument**: the `--taps` list.
+2. **Diff**: TAPs the diff itself names or implements, such as a `tap4` file, "TAP 16" in the title, body or code comments, or a new `merkle_root` or `rotate` metadata field that a TAP defines. For a PR to `theupdateframework/taps`, the TAP file being changed is selected.
+3. **`tapSupport`**: for a `client` PR with no TAP evidence in the diff, the TAPs the repository's entry in `src/tuf-spec-data.json` `tapSupport` marks `full` or `partial`.
+4. None: baseline only. Say so.
+
+Only TAPs 3, 4, 5, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21 can be selected. TAPs 6, 9, 10 and 11 are part of the specification now, and 1 and 2 are process documents, so ignore them.
+
+### 4. Load the invariants in force
+
+Apply this rule to the catalogue. It is the rule `resolveInvariants` in `src/threat-model/resolve.ts` implements; this text does not depend on the TypeScript.
+
+- An invariant with no `introducedBy` is in force at baseline.
+- An invariant with `introducedBy` is in force only when a selected TAP has an `added` effect for it. Otherwise leave it out of the table.
+- An effect applies when every TAP in its `taps` list is selected. An effect on a combination such as `[4, 5]` needs both.
+- When several effects apply to one invariant, the effects with the most TAPs win, because a combination effect overrides single-TAP effects. If the winners disagree in type, wording or `replacedBy`, the invariant is in conflict: keep the baseline statement, mark it "conflict" in the evidence column, and name the effects.
+- `removed` takes the invariant out of force. Leave it out and list it as removed in a note.
+- `replaced` takes it out of force and points at `replacedBy`, which names the invariant to judge instead. The replacement carries its own `added` effect.
+- `relaxed` keeps the invariant in force, and its wording is the effect's `statement`. Judge the change against that wording.
+
+Use the invariant's `statement`, or the wording the winning effect gives, as the thing to judge. Keep each invariant's `review.state`.
+
+### 5. Judge each invariant
+
+For each invariant in force, decide one verdict:
+
+- **not assessed** is the default. Use it when the diff does not touch the code or text the invariant is about. Most invariants for most PRs get this verdict.
+- **holds** needs evidence: a quote from the diff or from the surrounding file (`gh api` or `gh pr diff` output) with `file:line`, showing the code or text that enforces the invariant after the change. Without a quote, the verdict is "not assessed".
+- **violated** needs evidence of what the change does that the invariant forbids, again with `file:line` and a quote. For a spec or TAP change, a violation is wording that permits what the invariant forbids, or removes a requirement it states. State which part of the invariant statement is broken.
+
+Rules:
+
+- A change that moves, renames or reformats code the invariant is about is touching it. Check the behaviour after the change; do not give "not assessed" because the lines were only moved.
+- Never give "violated" for something the diff does not change and the PR did not introduce. Mention it under "Uncovered changes" instead if it matters.
+- If an invariant's `review.state` is `disputed`, say "disputed" in the evidence column with the reviewer's note before any verdict, because a reviewer disagrees with the invariant itself. `unreviewed` and `reviewed` need no special handling beyond showing the state.
+- Do not make up invariant IDs. Every ID in the output comes from the catalogue.
+- Keep verdicts per invariant. Do not summarise the PR as "secure".
+
+### 6. Report
+
+Produce the output in `references/verdict-format.md`. List every changed file or hunk that no invariant in force covers under "Uncovered changes".
+
+## Limits
+
+The catalogue is a draft; entries start `unreviewed`. A "holds" verdict means the quoted evidence satisfies the statement as written, and says nothing about how well the statement itself matches the specification.

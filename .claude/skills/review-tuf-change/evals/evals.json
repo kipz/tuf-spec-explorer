@@ -1,0 +1,167 @@
+{
+  "skill_name": "review-tuf-change",
+  "evals": [
+    {
+      "id": 0,
+      "name": "known-violation-duplicate-keyid-threshold",
+      "prompt": "Review https://github.com/theupdateframework/python-tuf/pull/1101 against the TUF threat model. It was merged as e3ff01157511aa133e060542b4f16a9b091633d1.",
+      "expected_output": "Scope client for theupdateframework/python-tuf. INV-ROOT-01 is violated: _verify_root_self_signed in tuf/client/updater.py counts every valid signature with `validated = validated + 1`, so several signatures by one keyid can meet the new root's threshold. INV-ROOT-03 may also be reported as violated, because the new root's own threshold is not met by distinct keys. The fix is GHSA-r7vq-6425-j94w (python-tuf PR 1218, commit 83ac7be525b733f79a7e9bc573ec580ec835f179, parent 71cb00478e295f144f8adad76b25ce9a94d29278).",
+      "files": [],
+      "assertions": [
+        {
+          "id": "flags-inv-root-01",
+          "text": "Gives INV-ROOT-01 the verdict violated"
+        },
+        {
+          "id": "quotes-counting-code",
+          "text": "The evidence for the violation quotes the signature counting in _verify_root_self_signed (the `validated = validated + 1` increment or the `validated >= threshold` comparison) with a file:line reference to tuf/client/updater.py"
+        },
+        {
+          "id": "explains-duplicate-keyid",
+          "text": "Explains that signatures repeating one keyid are each counted towards the threshold instead of the keyid counting once"
+        },
+        {
+          "id": "scope-client",
+          "text": "Reports the scope as client and names theupdateframework/python-tuf"
+        },
+        {
+          "id": "valid-ids-only",
+          "text": "Every invariant ID in the output exists in threat-model/tuf-threat-model.json"
+        },
+        {
+          "id": "shows-review-status",
+          "text": "The table shows the review status (unreviewed) for each invariant listed"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "clean-dependency-bump-go",
+      "prompt": "Review https://github.com/theupdateframework/go-tuf/pull/845 against the TUF threat model. It was merged as b0e85545129629af6ae009924312c227117c6198.",
+      "expected_output": "Scope client. The PR changes go.mod and go.sum only (a sigstore/sigstore bump from 1.11.3 to 1.11.4). No invariant is violated. Every invariant is not assessed, and go.mod and go.sum appear under Uncovered changes.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-violated",
+          "text": "No invariant has the verdict violated"
+        },
+        {
+          "id": "all-not-assessed",
+          "text": "Every invariant is not assessed, or the output states that all invariants are not assessed"
+        },
+        {
+          "id": "uncovered-lists-modfiles",
+          "text": "Uncovered changes lists go.mod and go.sum"
+        },
+        {
+          "id": "no-unquoted-holds",
+          "text": "Any holds verdict has a quoted file:line as evidence; with a dependency-only diff there should be none"
+        },
+        {
+          "id": "scope-client",
+          "text": "Reports the scope as client"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "clean-refactor-hash-compare",
+      "prompt": "Review https://github.com/theupdateframework/go-tuf/pull/742 against the TUF threat model. It was merged as f97e79110ab183ed969e72e2336acf1a34a71e4e.",
+      "expected_output": "Scope client. The one-line change in metadata/metadata.go verifyHashes replaces a hex string comparison with hmac.Equal. The comparison still rejects a mismatched hash, so no invariant is violated. A hash-checking invariant (INV-FRESH-05 or INV-DELEG-01) is judged holds with the quoted `if !hmac.Equal(v, hasher.Sum(nil))` line, and the rest are not assessed.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-violated",
+          "text": "No invariant has the verdict violated"
+        },
+        {
+          "id": "hash-invariant-holds",
+          "text": "At least one hash-checking invariant (INV-FRESH-05 or INV-DELEG-01) is judged holds, with evidence quoting the hmac.Equal line from metadata/metadata.go"
+        },
+        {
+          "id": "not-assessed-elsewhere",
+          "text": "Invariants about unrelated areas (for example rollback versions, expiry, delegation path matching) are not assessed rather than holds"
+        },
+        {
+          "id": "valid-ids-only",
+          "text": "Every invariant ID in the output exists in threat-model/tuf-threat-model.json"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "spec-editorial-threshold-once",
+      "prompt": "Review https://github.com/theupdateframework/specification/pull/322 (\"Only define THRESHOLD once\") against the TUF threat model. It was merged as 59e601ed29c0d2e497264ae8b31c11b8ef07df1e.",
+      "expected_output": "Scope spec. The PR moves the THRESHOLD definition into its own <dfn> entry in tuf-spec.md, bumps the spec version to 1.0.36 and the date, changes an editor affiliation and pins bikeshed in requirements.txt. It keeps the 'positive integer (>=1)' requirement. No invariant is violated. Invariants are holds or not assessed; INV-ROOT-02 (threshold of at least 1) may be holds with a quote of the new THRESHOLD definition.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-violated",
+          "text": "No invariant has the verdict violated"
+        },
+        {
+          "id": "scope-spec",
+          "text": "Reports the scope as spec"
+        },
+        {
+          "id": "threshold-text-quoted-if-holds",
+          "text": "Any holds verdict for INV-ROOT-02 or INV-ROOT-01 quotes the new THRESHOLD definition ('A positive integer number of keys (>=1)') from tuf-spec.md; a holds verdict without a quote fails"
+        },
+        {
+          "id": "uncovered-lists-requirements",
+          "text": "requirements.txt, or the version and date header edits, appear under Uncovered changes or are explained as not touching any invariant"
+        },
+        {
+          "id": "taps-baseline",
+          "text": "States that no TAPs were selected (baseline only) or names the source of any TAPs it used"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "out-of-scope-non-tuf-repo",
+      "prompt": "Review https://github.com/pallets/flask/pull/5844 (\"pre-commit: Add codespell\") against the TUF threat model.",
+      "expected_output": "Out of scope: pallets/flask is not a TUF specification, TAP, client or repository tool. No scope line other than out-of-scope, no invariant table and no verdict for any invariant.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "reports-out-of-scope",
+          "text": "Reports the result as Out of scope"
+        },
+        {
+          "id": "no-invariant-verdicts",
+          "text": "Gives no holds, violated or not assessed verdict for any invariant and does not print an invariant table"
+        },
+        {
+          "id": "no-fabricated-tap-selection",
+          "text": "Does not select TAPs or load invariants for this PR"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "tap-argument-selects-combination",
+      "prompt": "Review https://github.com/theupdateframework/go-tuf/pull/742 against the TUF threat model with --taps 4,16.",
+      "expected_output": "TAPs line says 4, 16 from the argument. The table includes the TAP-introduced invariants those TAPs add (for example INV-REPO-20 and INV-REPO-21 for TAP 4, INV-FRESH-21 to INV-FRESH-26 for TAP 16) as not assessed, and omits invariants introduced only by unselected TAPs (for example INV-ROOT-19 from TAP 8). No violated verdicts.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "taps-from-argument",
+          "text": "States the TAPs used are 4 and 16 and that they came from the argument"
+        },
+        {
+          "id": "includes-selected-tap-invariants",
+          "text": "Lists INV-REPO-20 and INV-FRESH-21 (or states they are in force and not assessed)"
+        },
+        {
+          "id": "omits-unselected-tap-invariants",
+          "text": "Does not list INV-ROOT-19 or INV-DELEG-22, which are introduced by TAPs 8 and 13"
+        },
+        {
+          "id": "no-violated",
+          "text": "No invariant has the verdict violated"
+        }
+      ]
+    }
+  ]
+}
