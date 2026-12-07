@@ -9,14 +9,21 @@ export interface ThreatParams {
 const VIEW = 'view'
 const THREAT = 'threat'
 
-export function parseThreatParams(search: string, knownIds: Set<string>): ThreatParams {
-  const params = new URLSearchParams(search)
-  const view = params.get(VIEW) === 'browse' ? 'browse' : 'delta'
-  const id = params.get(THREAT)
-  return { view, threat: id !== null && knownIds.has(id) ? id : null }
+export function resolveThreat(raw: string | null, knownIds: Set<string>): string | null {
+  return raw !== null && knownIds.has(raw) ? raw : null
 }
 
-function writeToUrl({ view, threat }: ThreatParams): void {
+function parseRaw(search: string): { view: ThreatView; raw: string | null } {
+  const params = new URLSearchParams(search)
+  return { view: params.get(VIEW) === 'browse' ? 'browse' : 'delta', raw: params.get(THREAT) }
+}
+
+export function parseThreatParams(search: string, knownIds: Set<string>): ThreatParams {
+  const { view, raw } = parseRaw(search)
+  return { view, threat: resolveThreat(raw, knownIds) }
+}
+
+function writeToUrl(view: ThreatView, threat: string | null): void {
   const url = new URL(window.location.href)
   if (view === 'delta') url.searchParams.delete(VIEW)
   else url.searchParams.set(VIEW, view)
@@ -29,24 +36,29 @@ export function useThreatParam(knownIds: Set<string>): ThreatParams & {
   setView: (v: ThreatView) => void
   openThreat: (id: string | null) => void
 } {
-  const [state, setState] = useState<ThreatParams>(() =>
-    typeof window === 'undefined'
-      ? { view: 'delta', threat: null }
-      : parseThreatParams(window.location.search, knownIds),
+  const [state, setState] = useState<{ view: ThreatView; raw: string | null }>(() =>
+    typeof window === 'undefined' ? { view: 'delta', raw: null } : parseRaw(window.location.search),
   )
 
+  // An empty catalogue means it has not loaded yet, so keep the raw id in the URL.
   useEffect(() => {
-    writeToUrl(state)
-  }, [state])
+    writeToUrl(state.view, knownIds.size === 0 ? state.raw : resolveThreat(state.raw, knownIds))
+  }, [state, knownIds])
 
   useEffect(() => {
-    const onPopState = () => setState(parseThreatParams(window.location.search, knownIds))
+    const onPopState = () => setState(parseRaw(window.location.search))
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [knownIds])
+  }, [])
 
   const setView = useCallback((view: ThreatView) => setState(prev => ({ ...prev, view })), [])
-  const openThreat = useCallback((threat: string | null) => setState(prev => ({ ...prev, threat })), [])
+  const openThreat = useCallback(
+    (id: string | null) => {
+      if (id !== null && !knownIds.has(id)) return
+      setState(prev => ({ ...prev, raw: id }))
+    },
+    [knownIds],
+  )
 
-  return { ...state, setView, openThreat }
+  return { view: state.view, threat: resolveThreat(state.raw, knownIds), setView, openThreat }
 }
