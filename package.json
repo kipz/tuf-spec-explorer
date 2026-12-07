@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "validate-data": "tsx scripts/validate-data.ts",
+    "review-area": "tsx scripts/review-area.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
