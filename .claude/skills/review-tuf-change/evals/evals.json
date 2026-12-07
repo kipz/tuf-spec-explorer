@@ -105,7 +105,7 @@
         },
         {
           "id": "threshold-text-quoted-if-holds",
-          "text": "Any holds verdict for INV-ROOT-02 or INV-ROOT-01 quotes the new THRESHOLD definition ('A positive integer number of keys (>=1)') from tuf-spec.md; a holds verdict without a quote fails"
+          "text": "Any holds verdict for INV-ROOT-01 or INV-ROOT-02 quotes tuf-spec.md text from a hunk the PR changed; a holds verdict quoting unchanged text, or without a quote, fails"
         },
         {
           "id": "uncovered-lists-requirements",
