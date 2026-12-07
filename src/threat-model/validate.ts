@@ -309,7 +309,6 @@ export function findUnresolvedConflicts(model: ThreatModel): Array<{ invariant: 
     }
     for (let mask = 1; mask < 1 << union.length; mask++) {
       const subset = union.filter((_, i) => mask & (1 << i))
-      if (subset.length < 2) continue
       if (resolveEffects(effects, new Set(subset)).conflict.length > 0) found.push({ invariant: inv.id, taps: subset })
     }
   }

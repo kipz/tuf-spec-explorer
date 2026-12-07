@@ -38,6 +38,21 @@ describe('findUnresolvedConflicts', () => {
     expect(findUnresolvedConflicts(m)).toEqual([{ invariant: 'INV-ROOT-01', taps: [8, 16] }])
   })
 
+  it('reports a single tap with two differing effects', () => {
+    const m = modelWith([invEffect([8], 'relaxed'), invEffect([8], 'removed')])
+    expect(findUnresolvedConflicts(m)).toEqual([{ invariant: 'INV-ROOT-01', taps: [8] }])
+  })
+
+  it('reports a single-tap conflict that a larger combination masks', () => {
+    const m = modelWith([
+      invEffect([8], 'relaxed'),
+      invEffect([8], 'removed'),
+      invEffect([16], 'removed'),
+      invEffect([8, 16], 'relaxed', { statement: 'X' }),
+    ])
+    expect(findUnresolvedConflicts(m)).toEqual([{ invariant: 'INV-ROOT-01', taps: [8] }])
+  })
+
   it('accepts the pair when a combination effect exists', () => {
     const m = modelWith([invEffect([8], 'relaxed'), invEffect([16], 'removed'), invEffect([8, 16], 'relaxed', { statement: 'S' })])
     expect(findUnresolvedConflicts(m)).toEqual([])
