@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { validateThreatModel, crossCheckThreatModel } from './validate'
+import { validateThreatModel, crossCheckThreatModel, crossCheckAgainstSpec, checkCompleteness } from './validate'
+import type { SpecData } from '../types'
 import { ValidationError } from '../data/validate'
 import type { ThreatModel } from './types'
 
@@ -187,5 +188,121 @@ describe('crossCheckThreatModel', () => {
     ]
     const out = crossCheckThreatModel(typed(m)).join('\n')
     for (const id of ['ATK-MISSING', 'T-MISSING', 'ATK-GONE', 'T-GONE']) expect(out).toContain(id)
+  })
+})
+
+function minimalSpec(): SpecData {
+  const tap = (n: number, ids: string[] = []) => ({
+    tap: n,
+    title: `TAP ${n}`,
+    status: 'Accepted',
+    url: '',
+    summary: '',
+    dependencies: [],
+    requiresMajorBump: false,
+    constraintChanges: ids.map(constraintId => ({ type: 'added', constraintId, detail: '' })),
+    securityImpact: { mitigates: [], description: '' },
+  })
+  return {
+    spec: {
+      version: '1.0.37',
+      lastModified: '',
+      url: '',
+      editors: [],
+      roles: {},
+      attacks: ['Rollback'],
+      constraints: { root: { id: 'C-ROOT', description: '', specSection: 'root-section', status: 'active' } },
+    },
+    incorporatedTaps: [{ tap: 9, title: 'Incorporated', status: 'Final', summary: '' }],
+    taps: [tap(8, ['C-NEW']), tap(16)],
+    tapInteractions: [],
+    processTaps: [],
+    implementations: [],
+  } as unknown as SpecData
+}
+
+function coveredModel(): Record<string, unknown> {
+  const m = minimalModel()
+  ;(m.threats as Array<Record<string, unknown>>)[0].specAttack = 'Rollback'
+  m.noEffectTaps = [{ tap: 8, reason: 'none' }, { tap: 16, reason: 'none' }]
+  return m
+}
+
+const anchors = new Set(['root'])
+
+describe('crossCheckAgainstSpec', () => {
+  it('accepts a model that covers the spec data', () => {
+    expect(crossCheckAgainstSpec(typed(coveredModel()), minimalSpec(), anchors)).toEqual([])
+  })
+
+  it('effect taps must be toggleable taps', () => {
+    const m = coveredModel()
+    m.noEffectTaps = [{ tap: 16, reason: 'none' }]
+    m.effects = [
+      { id: 'EFF-01', kind: 'invariant', type: 'removed', target: 'INV-ROOT-01', taps: [9], description: 'd', source: [cite], review: unreviewed },
+      { id: 'EFF-02', kind: 'invariant', type: 'removed', target: 'INV-ROOT-01', taps: [8], description: 'd', source: [cite], review: unreviewed },
+    ]
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors)
+    expect(msgs).toHaveLength(1)
+    expect(msgs[0]).toMatch(/EFF-01.*TAP 9/)
+  })
+
+  it('invariant.constraints must be spec constraint ids or TAP-introduced ids', () => {
+    const m = coveredModel()
+    ;(m.invariants as Array<Record<string, unknown>>)[0].constraints = ['C-ROOT', 'C-NEW', 'C-BOGUS']
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors)
+    expect(msgs).toHaveLength(1)
+    expect(msgs[0]).toMatch(/INV-ROOT-01.*C-BOGUS/)
+  })
+
+  it('every spec.attacks string maps to exactly one threat.specAttack', () => {
+    const m = coveredModel()
+    delete (m.threats as Array<Record<string, unknown>>)[0].specAttack
+    expect(crossCheckAgainstSpec(typed(m), minimalSpec(), anchors).join('\n')).toMatch(/Rollback/)
+
+    const dup = coveredModel()
+    ;(dup.threats as Array<Record<string, unknown>>).push({
+      ...(dup.threats as Array<Record<string, unknown>>)[0],
+      id: 'T-OTHER',
+    })
+    expect(crossCheckAgainstSpec(typed(dup), minimalSpec(), anchors).join('\n')).toMatch(/Rollback.*2 threats/)
+  })
+
+  it('a threat specAttack that is not a spec attack is reported', () => {
+    const m = coveredModel()
+    ;(m.threats as Array<Record<string, unknown>>)[0].specAttack = 'Teleport'
+    expect(crossCheckAgainstSpec(typed(m), minimalSpec(), anchors).join('\n')).toMatch(/Teleport/)
+  })
+
+  it('every toggleable tap has an effect or a noEffectTaps entry', () => {
+    const m = coveredModel()
+    m.noEffectTaps = [{ tap: 8, reason: 'none' }]
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors)
+    expect(msgs).toHaveLength(1)
+    expect(msgs[0]).toMatch(/TAP 16/)
+  })
+
+  it('spec citations anchor must be a spec constraint section or a known anchor', () => {
+    const m = coveredModel()
+    ;(m.invariants as Array<Record<string, unknown>>)[0].source = [
+      { kind: 'spec', anchor: 'root-section', excerpt: 'x' },
+      { kind: 'spec', anchor: 'nowhere', excerpt: 'x' },
+    ]
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors)
+    expect(msgs).toHaveLength(1)
+    expect(msgs[0]).toMatch(/INV-ROOT-01.*nowhere/)
+  })
+
+  it('skips the anchor check when no anchors are supplied', () => {
+    expect(crossCheckAgainstSpec(typed(coveredModel()), minimalSpec(), null)).toEqual([])
+  })
+
+  it('completeness is a warning only for an empty catalogue', () => {
+    const empty = typed({ ...minimalModel(), attackers: [], threats: [], attackPaths: [], invariants: [] })
+    expect(crossCheckAgainstSpec(empty, minimalSpec(), null)).toEqual([])
+    expect(checkCompleteness(empty, minimalSpec()).join('\n')).toMatch(/Rollback.*TAP 8/s)
+
+    const populated = typed({ ...minimalModel(), noEffectTaps: [] })
+    expect(crossCheckAgainstSpec(populated, minimalSpec(), anchors).join('\n')).toMatch(/Rollback/)
   })
 })

@@ -10,12 +10,15 @@ import {
   requireOneOf,
   requireString,
 } from '../data/validate'
+import type { SpecData } from '../types'
+import { resolveEffects } from './resolve'
 import type {
   Attacker,
   AttackPath,
   Citation,
   Effect,
   Invariant,
+  InvariantEffect,
   ReviewStatus,
   Scope,
   Threat,
@@ -287,5 +290,99 @@ export function crossCheckThreatModel(model: ThreatModel): string[] {
     }
   }
 
+  for (const c of findUnresolvedConflicts(model)) {
+    msgs.push(`${c.invariant}: TAPs ${c.taps.join(', ')} have conflicting effects and no combination effect resolves them`)
+  }
+
+  return msgs
+}
+
+const MAX_CONFLICT_TAPS = 12
+
+export function findUnresolvedConflicts(model: ThreatModel): Array<{ invariant: string; taps: number[] }> {
+  const found: Array<{ invariant: string; taps: number[] }> = []
+  for (const inv of model.invariants) {
+    const effects = model.effects.filter((e): e is InvariantEffect => e.kind === 'invariant' && e.target === inv.id)
+    const union = [...new Set(effects.flatMap(e => e.taps))].sort((a, b) => a - b)
+    if (union.length > MAX_CONFLICT_TAPS) {
+      throw new Error(`${inv.id}: ${union.length} TAPs touch this invariant, more than the ${MAX_CONFLICT_TAPS} the conflict check can enumerate`)
+    }
+    for (let mask = 1; mask < 1 << union.length; mask++) {
+      const subset = union.filter((_, i) => mask & (1 << i))
+      if (subset.length < 2) continue
+      if (resolveEffects(effects, new Set(subset)).conflict.length > 0) found.push({ invariant: inv.id, taps: subset })
+    }
+  }
+  return found
+}
+
+function citations(model: ThreatModel): Array<{ owner: string; citation: Citation }> {
+  const owners = [
+    ...model.attackers,
+    ...model.threats,
+    ...model.invariants,
+    ...model.effects,
+  ]
+  return owners.flatMap(o => o.source.map(citation => ({ owner: o.id, citation })))
+}
+
+export function checkCompleteness(model: ThreatModel, spec: SpecData): string[] {
+  const msgs: string[] = []
+  for (const attack of spec.spec.attacks) {
+    const mapped = model.threats.filter(t => t.specAttack === attack)
+    if (mapped.length === 0) msgs.push(`spec attack "${attack}" is not mapped by any threat.specAttack`)
+    if (mapped.length > 1) {
+      msgs.push(`spec attack "${attack}" is mapped by ${mapped.length} threats (${mapped.map(t => t.id).join(', ')})`)
+    }
+  }
+  const covered = new Set([...model.effects.flatMap(e => e.taps), ...model.noEffectTaps.map(n => n.tap)])
+  for (const { tap } of spec.taps) {
+    if (!covered.has(tap)) msgs.push(`TAP ${tap} has no effect and no noEffectTaps entry`)
+  }
+  return msgs
+}
+
+// Completeness is left to checkCompleteness (reported as warnings) while the catalogue is empty.
+export function crossCheckAgainstSpec(model: ThreatModel, spec: SpecData, specAnchors: Set<string> | null): string[] {
+  const msgs: string[] = []
+  const toggleable = new Set(spec.taps.map(t => t.tap))
+
+  for (const e of model.effects) {
+    for (const tap of e.taps) {
+      if (!toggleable.has(tap)) msgs.push(`${e.id}: TAP ${tap} is not a toggleable TAP in the spec data`)
+    }
+  }
+
+  const constraintIds = new Set(Object.values(spec.spec.constraints).map(c => c.id))
+  for (const tap of spec.taps) {
+    for (const change of tap.constraintChanges) constraintIds.add(change.constraintId)
+    if (tap.incompatibilities) constraintIds.add(`INCOMPAT-TAP${tap.tap}`)
+  }
+  for (const interaction of spec.tapInteractions) {
+    for (const effect of interaction.constraintEffects ?? []) constraintIds.add(effect.constraintId)
+  }
+  for (const inv of model.invariants) {
+    for (const c of inv.constraints) {
+      if (!constraintIds.has(c)) msgs.push(`${inv.id}: constraint "${c}" is not a spec constraint or TAP-introduced id`)
+    }
+  }
+
+  const attacks = new Set(spec.spec.attacks)
+  for (const t of model.threats) {
+    if (t.specAttack !== undefined && !attacks.has(t.specAttack)) {
+      msgs.push(`${t.id}: specAttack "${t.specAttack}" is not in spec.attacks`)
+    }
+  }
+
+  if (specAnchors) {
+    const sections = new Set(Object.values(spec.spec.constraints).map(c => c.specSection))
+    for (const { owner, citation } of citations(model)) {
+      if (citation.kind === 'spec' && !sections.has(citation.anchor) && !specAnchors.has(citation.anchor)) {
+        msgs.push(`${owner}: spec anchor "${citation.anchor}" is not a spec constraint section or known anchor`)
+      }
+    }
+  }
+
+  if (model.threats.length > 0) msgs.push(...checkCompleteness(model, spec))
   return msgs
 }
