@@ -257,7 +257,8 @@
           "items": {
             "type": "integer"
           },
-          "minItems": 1
+          "minItems": 1,
+          "uniqueItems": true
         },
         "source": {
           "type": "array",
@@ -424,7 +425,8 @@
           "items": {
             "type": "integer"
           },
-          "minItems": 1
+          "minItems": 1,
+          "uniqueItems": true
         },
         "review": {
           "$ref": "#/$defs/review"
@@ -470,7 +472,8 @@
               "items": {
                 "type": "integer"
               },
-              "minItems": 1
+              "minItems": 1,
+              "uniqueItems": true
             },
             "description": {
               "type": "string"
@@ -564,7 +567,8 @@
               "items": {
                 "type": "integer"
               },
-              "minItems": 1
+              "minItems": 1,
+              "uniqueItems": true
             },
             "description": {
               "type": "string"

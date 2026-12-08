@@ -212,6 +212,20 @@ describe('computeThreatDelta', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0].defended).toBe(false)
   })
+
+  it('a replaced invariant no longer defends a path', () => {
+    const m = model({
+      threats: [threat('THR-A')],
+      invariants: [invariant('INV-A'), invariant('INV-B', { introducedBy: [8] })],
+      attackPaths: [path('PATH-A', 'THR-A', ['INV-A'])],
+      effects: [
+        invEffect([8], 'replaced', { replacedBy: 'INV-B' }, 'INV-A'),
+        invEffect([8], 'added', {}, 'INV-B'),
+      ],
+    })
+    expect(computeThreatDelta(m, new Set())[0].defended).toBe(true)
+    expect(computeThreatDelta(m, new Set([8]))[0].defended).toBe(false)
+  })
 })
 
 describe('threatNeighbourhood', () => {

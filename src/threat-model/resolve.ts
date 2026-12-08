@@ -109,7 +109,7 @@ export function computeThreatDelta(model: ThreatModel, active: Set<number>): Thr
   const threatEffects = model.effects.filter((e): e is ThreatEffect => e.kind === 'threat')
   const inForce = new Set(
     resolveInvariants(model, active)
-      .filter(r => r.status !== 'removed')
+      .filter(r => r.status !== 'removed' && r.status !== 'replaced')
       .map(r => r.invariant.id),
   )
   const rows: ThreatDeltaRow[] = []

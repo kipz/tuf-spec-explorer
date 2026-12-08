@@ -110,6 +110,14 @@ describe('validateThreatModel', () => {
     ]
     expect(() => validateThreatModel(m)).toThrow(/taps/)
   })
+
+  it('rejects effects that repeat a tap', () => {
+    const m = minimalModel()
+    m.effects = [
+      { id: 'EFF-01', kind: 'threat', type: 'mitigates', target: 'T-ROLLBACK', taps: [8, 8], description: 'd', source: [cite], review: unreviewed },
+    ]
+    expect(() => validateThreatModel(m)).toThrow(/effects\[0\]\.taps.*duplicate/)
+  })
 })
 
 describe('id formats', () => {

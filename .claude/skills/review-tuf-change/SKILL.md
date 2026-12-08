@@ -18,10 +18,11 @@ A PR URL, and optionally `--taps 4,16`. Without `--taps` the skill works out whi
 ### 1. Fetch the diff
 
 ```bash
-gh auth switch --user kipz   # for theupdateframework/*; use the account that owns the repo otherwise
 gh pr view <url> --json title,body,baseRefName,headRefOid,files
 gh pr diff <url>
 ```
+
+Use whichever `gh` account is already active; the public TUF repositories need no special access. If `gh` reports an authentication error, stop and tell the user rather than switching accounts.
 
 Record the repository, the PR number and `headRefOid`. If the diff is too large to read in one pass, read it file by file; a file you did not read is "Uncovered".
 

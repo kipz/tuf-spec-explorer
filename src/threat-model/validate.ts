@@ -60,6 +60,8 @@ function tapArray(o: Record<string, unknown>, path: string, key: string, nonEmpt
     return v
   })
   if (nonEmpty && arr.length === 0) throw new ValidationError(`${path}.${key}`, 'must not be empty')
+  // Effect resolution ranks tap sets by length, so a repeated tap would outrank the real set.
+  if (new Set(arr).size !== arr.length) throw new ValidationError(`${path}.${key}`, 'duplicate tap')
   return arr
 }
 
