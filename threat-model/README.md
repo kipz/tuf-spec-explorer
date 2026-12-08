@@ -47,4 +47,4 @@ Every entity except attack paths has a non-empty `source` list of citations.
 | `spec` | `anchor`, `excerpt`, optional `hash`         | A section of the TUF specification at `specCommit`. |
 | `tap`  | `tap`, `section`, `excerpt`, optional `hash` | A section of a TAP at `tapsCommit`.                 |
 
-`excerpt` is a verbatim quote from the cited section. `hash`, when present, is the lowercase hex SHA-256 of the whole cited section's text with whitespace runs collapsed (64 characters). The refresh skill writes it with `scrape_sources.py --write-catalogue-hashes` and reports any citation whose section has changed since.
+`excerpt` is a verbatim quote from the cited section. A TAP section is the text under one Markdown heading up to the next heading of any level, so a subsection is its own section and a citation names the heading directly above its excerpt. `hash`, when present, is the lowercase hex SHA-256 of the whole cited section's text with whitespace runs collapsed (64 characters). The refresh skill writes it with `scrape_sources.py --write-catalogue-hashes` and reports any citation whose section has changed since.

@@ -295,7 +295,7 @@ def split_tap_sections(text: str) -> dict[str, str]:
     sections: dict[str, str] = {}
     current: str | None = None
     lines: list[str] = []
-    in_fence = False
+    fence: str | None = None
 
     def flush() -> None:
         if current is not None:
@@ -303,12 +303,20 @@ def split_tap_sections(text: str) -> dict[str, str]:
             sections[current] = f"{sections[current]} {body}".strip() if current in sections else body
 
     for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-        heading = None if in_fence else re.match(r"^#+\s+(.*\S)\s*$", line)
-        if heading:
+        # CommonMark fences: up to three spaces of indent, three or more backticks or tildes,
+        # closed only by the same character repeated at least as many times.
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if marker:
+            run = marker.group(1)
+            if fence is None:
+                if run[0] == "~" or "`" not in line.strip()[len(run):]:
+                    fence = run
+            elif run[0] == fence[0] and len(run) >= len(fence) and not line.strip()[len(run):]:
+                fence = None
+        heading = None if fence else re.match(r"^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$", line)
+        if heading and heading.group(1):
             flush()
-            current, lines = heading.group(1).strip(), []
+            current, lines = heading.group(1), []
         else:
             lines.append(line)
     flush()
@@ -857,9 +865,15 @@ def write_catalogue_hashes_to_file(
     """Hash every citation in the catalogue file, rewrite it and return the updated catalogue."""
     catalogue = json.loads(catalogue_path.read_text())
     hashed = write_catalogue_hashes(catalogue, spec_sections, tap_sections)
-    catalogue_path.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
-    # Logs go to stderr so --json output on stdout stays parseable.
-    run(["npx", "prettier", "--write", str(catalogue_path)], check=True, cwd=repo_root, stdout=sys.stderr)
+    # Format a sibling temp file and rename it, so a Prettier failure leaves the catalogue as it was.
+    tmp = catalogue_path.with_name(catalogue_path.stem + ".tmp.json")
+    try:
+        tmp.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
+        # Logs go to stderr so --json output on stdout stays parseable.
+        run(["npx", "prettier", "--write", str(tmp)], check=True, cwd=repo_root, stdout=sys.stderr)
+        tmp.replace(catalogue_path)
+    finally:
+        tmp.unlink(missing_ok=True)
     print(f"hashed {hashed} citation(s) in {catalogue_path}", file=sys.stderr)
     return catalogue
 

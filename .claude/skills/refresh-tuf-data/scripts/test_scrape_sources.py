@@ -677,6 +677,27 @@ class SplitTapSectionsTests(unittest.TestCase):
         text = "# Specification\n```\n# not a heading\n```\nafter\n"
         self.assertEqual(list(split_tap_sections(text)), ["Specification"])
 
+    def test_indented_headings_and_closing_hashes(self):
+        text = "   ## Motivation ##\nwhy\n# C# support\nhow\n"
+        self.assertEqual(split_tap_sections(text), {"Motivation": "why", "C# support": "how"})
+
+    def test_four_space_indent_is_code_not_a_heading(self):
+        text = "# Specification\n    # not a heading\nafter\n"
+        self.assertEqual(list(split_tap_sections(text)), ["Specification"])
+
+    def test_tilde_fences_hide_headings(self):
+        text = "# Specification\n~~~\n# not a heading\n```\n# still code\n~~~\n# Security\nok\n"
+        self.assertEqual(list(split_tap_sections(text)), ["Specification", "Security"])
+
+    def test_inline_code_at_line_start_is_not_a_fence(self):
+        # TAP 4 starts a line with ```django-2.0.1.tgz```; a backtick info string cannot hold backticks.
+        text = "# Specification\n```django*``` or ```*.tar.gz```\n## Mechanism\nm\n"
+        self.assertEqual(list(split_tap_sections(text)), ["Specification", "Mechanism"])
+
+    def test_fence_closes_only_on_matching_marker_of_at_least_the_same_length(self):
+        text = "# A\n````\n```\n# not a heading\n````\n# B\nb\n"
+        self.assertEqual(list(split_tap_sections(text)), ["A", "B"])
+
 
 class SectionHashTests(unittest.TestCase):
     def test_section_hash_ignores_whitespace_runs(self):
@@ -836,6 +857,26 @@ class CheckCatalogueTests(unittest.TestCase):
             self.assertEqual(written["invariants"][0]["source"][0]["hash"], section_hash("spec text"))
             self.assertEqual(json.loads(path.read_text()), written)
             self.assertEqual(calls[0][0][:3], ["npx", "prettier", "--write"])
+
+
+    def test_writing_hashes_to_file_leaves_it_unchanged_when_prettier_fails(self):
+        import contextlib
+        import io
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat.json"
+            original = json.dumps(self.catalogue(self.spec_citation()))
+            path.write_text(original)
+
+            def failing_run(cmd, **kw):
+                raise subprocess.CalledProcessError(2, cmd)
+
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    write_catalogue_hashes_to_file(path, self.SPEC, self.TAPS, Path(tmp), run=failing_run)
+            self.assertEqual(path.read_text(), original)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["cat.json"])
 
 
 if __name__ == "__main__":

@@ -457,14 +457,14 @@
           "tap": 4,
           "section": "Specification",
           "excerpt": "By editing this list of mappings, or assignment instructions, the client, or adopter, can precisely control which repositories are to be trusted for particular target paths.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "1d3f9e61b66a4f43bfa89059a0459485c3aac9e0e0fcd6a4189d844ed7f8259b"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "In fact, the map file is kept on the client, and is only modified by a user who is trusted to configure the updater instance.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         }
       ],
       "review": {
@@ -1755,16 +1755,16 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "This file is not intended to be automatically available or refreshed from a repository.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "The repository name also corresponds to the name of the local directory on the TUF client where metadata files would be cached.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         }
       ],
       "review": {
@@ -6633,23 +6633,23 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Mechanism that Assigns Targets to Repositories",
           "excerpt": "D. A threshold that indicates the minimum number of repositories in (A) that are required to sign for the same length and hash of any matching target, as specified in element (B).",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "977667bb466263eea43943a8421f19d6d9e22bec74434a50bfa3ca38efb65118"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Searching for Files on Multiple Repositories",
           "excerpt": "If the terminating flag (per element C) is set to true, report that either the repositories do not agree on the target, or that none of them have signed for the target.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "2f766e51a111f940b304ddda40fe70dd5a64b99b4f7c2ab9a6af00a8ab0d661e"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Security Analysis",
           "excerpt": "However, it does not change the way TUF verifies metadata for any individual repository.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "75f78f26fea8717adbe0719ecf1750074cc6ae916e68a0cbf81546e75c2f02c7"
         }
       ],
       "constraints": ["C-MULTIREPO", "C-REPO"],
@@ -6672,23 +6672,23 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "This file is not intended to be automatically available or refreshed from a repository.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "In fact, the map file is kept on the client, and is only modified by a user who is trusted to configure the updater instance.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         },
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "The repository name also corresponds to the name of the local directory on the TUF client where metadata files would be cached.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         }
       ],
       "constraints": ["C-MULTIREPO"],
@@ -8116,9 +8116,9 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Mechanism that Assigns Targets to Repositories",
           "excerpt": "D. A threshold that indicates the minimum number of repositories in (A) that are required to sign for the same length and hash of any matching target, as specified in element (B).",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "977667bb466263eea43943a8421f19d6d9e22bec74434a50bfa3ca38efb65118"
         }
       ],
       "review": {
@@ -8136,9 +8136,9 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Example using the Reference Implementation's Map File",
           "excerpt": "This file is not intended to be automatically available or refreshed from a repository.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "86f36bd075425b0fff358e7dd4666ea136cb614f129de71dfa1a4451a94ffc44"
         }
       ],
       "review": {
@@ -8178,7 +8178,7 @@
           "tap": 4,
           "section": "Specification",
           "excerpt": "By editing this list of mappings, or assignment instructions, the client, or adopter, can precisely control which repositories are to be trusted for particular target paths.",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "1d3f9e61b66a4f43bfa89059a0459485c3aac9e0e0fcd6a4189d844ed7f8259b"
         }
       ],
       "review": {
@@ -9136,9 +9136,9 @@
         {
           "kind": "tap",
           "tap": 4,
-          "section": "Specification",
+          "section": "Searching for Files on Multiple Repositories",
           "excerpt": "Verification occurs if the length and hashes about the target match across a threshold of repositories (per element D).",
-          "hash": "1afd13de3a900fc008e66ac12abf81b19588cb2be722c7877c9558f1d0a49fd2"
+          "hash": "2f766e51a111f940b304ddda40fe70dd5a64b99b4f7c2ab9a6af00a8ab0d661e"
         },
         {
           "kind": "tap",
