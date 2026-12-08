@@ -45,6 +45,7 @@ from scrape_sources import (  # noqa: E402
     sync_repo,
     validate_upstream,
     write_catalogue_hashes,
+    write_catalogue_hashes_to_file,
 )
 
 SPEC_METADATA = """<pre class='metadata'>
@@ -809,6 +810,33 @@ class CheckCatalogueTests(unittest.TestCase):
         cat = self.catalogue({"anchor": "anchor-a", "excerpt": "e"})
         with self.assertRaisesRegex(ParseError, "malformed citation"):
             write_catalogue_hashes(cat, self.SPEC, self.TAPS)
+
+    def test_writing_hashes_to_file_keeps_stdout_clean(self):
+        # --json promises stdout carries only the report, so the write step must log elsewhere.
+        import contextlib
+        import io
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat.json"
+            path.write_text(json.dumps(self.catalogue(self.spec_citation())))
+            calls = []
+
+            def fake_run(cmd, **kw):
+                calls.append((cmd, kw))
+                print("prettier noise", file=kw.get("stdout") or sys.stdout)
+
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                written = write_catalogue_hashes_to_file(
+                    path, self.SPEC, self.TAPS, Path(tmp), run=fake_run
+                )
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("hashed 1 citation(s)", err.getvalue())
+            self.assertEqual(written["invariants"][0]["source"][0]["hash"], section_hash("spec text"))
+            self.assertEqual(json.loads(path.read_text()), written)
+            self.assertEqual(calls[0][0][:3], ["npx", "prettier", "--write"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

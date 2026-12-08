@@ -266,6 +266,16 @@ describe('threatNeighbourhood', () => {
     expect(n.paths.map(p => p.id)).toEqual(['PATH-A'])
     expect(n.invariants.map(i => i.id)).toEqual(['INV-A', 'INV-B'])
   })
+
+  it('groups the same tap set together whatever its order', () => {
+    const unordered = model({
+      threats: [threat('THR-A')],
+      effects: [thrEffect([16, 8], 'mitigates'), thrEffect([8, 16], 'weakens')],
+    })
+    const n = threatNeighbourhood(unordered, 'THR-A')!
+    expect([...n.effectsByTap.keys()]).toEqual(['8+16'])
+    expect(n.effectsByTap.get('8+16')).toHaveLength(2)
+  })
 })
 
 describe('real catalogue', () => {

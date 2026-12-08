@@ -147,7 +147,7 @@ export function threatNeighbourhood(
   const effectsByTap = new Map<string, ThreatEffect[]>()
   for (const e of model.effects) {
     if (e.kind !== 'threat' || e.target !== threatId) continue
-    const key = e.taps.join('+')
+    const key = [...e.taps].sort((a, b) => a - b).join('+')
     effectsByTap.set(key, [...(effectsByTap.get(key) ?? []), e])
   }
   return {

@@ -179,6 +179,42 @@ describe('crossCheckThreatModel', () => {
     expect(crossCheckThreatModel(typed(m))).toEqual([])
   })
 
+  it('reports an introducedBy threat with no matching creates effect', () => {
+    const m = minimalModel()
+    ;(m.threats as Array<Record<string, unknown>>)[0].introducedBy = [9]
+    const msgs = crossCheckThreatModel(typed(m)).join('\n')
+    expect(msgs).toContain('T-ROLLBACK')
+    expect(msgs).toContain('TAP 9')
+  })
+
+  it('reports a creates effect whose TAPs the threat introducedBy does not list', () => {
+    const m = minimalModel()
+    ;(m.threats as Array<Record<string, unknown>>)[0].introducedBy = [9]
+    m.effects = [
+      { id: 'EFF-01', kind: 'threat', type: 'creates', target: 'T-ROLLBACK', taps: [9, 16], description: 'd', source: [cite], review: unreviewed },
+    ]
+    const msgs = crossCheckThreatModel(typed(m)).join('\n')
+    expect(msgs).toContain('EFF-01')
+    expect(msgs).toContain('TAP 16')
+  })
+
+  it('reports a creates effect on a threat with no introducedBy', () => {
+    const m = minimalModel()
+    m.effects = [
+      { id: 'EFF-01', kind: 'threat', type: 'creates', target: 'T-ROLLBACK', taps: [9], description: 'd', source: [cite], review: unreviewed },
+    ]
+    expect(crossCheckThreatModel(typed(m)).join('\n')).toContain('EFF-01')
+  })
+
+  it('accepts a matching threat introducedBy and creates effect', () => {
+    const m = minimalModel()
+    ;(m.threats as Array<Record<string, unknown>>)[0].introducedBy = [9]
+    m.effects = [
+      { id: 'EFF-01', kind: 'threat', type: 'creates', target: 'T-ROLLBACK', taps: [9], description: 'd', source: [cite], review: unreviewed },
+    ]
+    expect(crossCheckThreatModel(typed(m))).toEqual([])
+  })
+
   it('reports duplicate ids across entity types', () => {
     const model = clone(typed(minimalModel()))
     model.threats[0].id = 'ATK-NETWORK'

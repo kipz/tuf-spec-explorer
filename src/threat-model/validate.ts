@@ -292,6 +292,28 @@ export function crossCheckThreatModel(model: ThreatModel): string[] {
     }
   }
 
+  const creates = model.effects.filter(e => e.kind === 'threat' && e.type === 'creates')
+  for (const t of model.threats) {
+    for (const tap of t.introducedBy ?? []) {
+      if (!creates.some(e => e.target === t.id && e.taps.includes(tap))) {
+        msgs.push(`${t.id}: introducedBy TAP ${tap} has no matching "creates" effect`)
+      }
+    }
+  }
+  for (const e of creates) {
+    const t = model.threats.find(th => th.id === e.target)
+    if (!t) continue
+    if (!t.introducedBy) {
+      msgs.push(`${e.id}: creates ${t.id}, which has no introducedBy and so exists without any TAP`)
+      continue
+    }
+    for (const tap of e.taps) {
+      if (!t.introducedBy.includes(tap)) {
+        msgs.push(`${e.id}: creates ${t.id} for TAP ${tap} but the threat's introducedBy does not list it`)
+      }
+    }
+  }
+
   for (const c of findUnresolvedConflicts(model)) {
     msgs.push(`${c.invariant}: TAPs ${c.taps.join(', ')} have conflicting effects and no combination effect resolves them`)
   }

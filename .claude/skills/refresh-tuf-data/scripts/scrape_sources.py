@@ -846,6 +846,23 @@ def check_readme_counts(readme: str, data: dict) -> Report:
 # ---------------------------------------------------------------- main
 
 
+
+def write_catalogue_hashes_to_file(
+    catalogue_path: Path,
+    spec_sections: dict[str, str],
+    tap_sections: dict[int, dict[str, str]],
+    repo_root: Path,
+    run=subprocess.run,
+) -> dict:
+    """Hash every citation in the catalogue file, rewrite it and return the updated catalogue."""
+    catalogue = json.loads(catalogue_path.read_text())
+    hashed = write_catalogue_hashes(catalogue, spec_sections, tap_sections)
+    catalogue_path.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
+    # Logs go to stderr so --json output on stdout stays parseable.
+    run(["npx", "prettier", "--write", str(catalogue_path)], check=True, cwd=repo_root, stdout=sys.stderr)
+    print(f"hashed {hashed} citation(s) in {catalogue_path}", file=sys.stderr)
+    return catalogue
+
 def main() -> int:
     skill_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -977,14 +994,10 @@ def main() -> int:
     if args.write_catalogue_hashes and not catalogue_path.exists():
         raise ParseError(f"catalogue not found: {catalogue_path}")
     if catalogue_path.exists():
-        catalogue = json.loads(catalogue_path.read_text())
         if args.write_catalogue_hashes:
-            hashed = write_catalogue_hashes(catalogue, spec_sections, tap_sections)
-            catalogue_path.write_text(
-                json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n"
-            )
-            subprocess.run(["npx", "prettier", "--write", str(catalogue_path)], check=True, cwd=repo_root)
-            print(f"hashed {hashed} citation(s) in {catalogue_path}")
+            catalogue = write_catalogue_hashes_to_file(catalogue_path, spec_sections, tap_sections, repo_root)
+        else:
+            catalogue = json.loads(catalogue_path.read_text())
         for group, messages in check_catalogue(catalogue, spec_sections, tap_sections).groups.items():
             report.groups.setdefault(group, [])
             for message in messages:
