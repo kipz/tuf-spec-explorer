@@ -1,10 +1,10 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { THREAT_MODEL_GROUP } from '../src/threat-model/review-area'
 import type { ScraperRun } from '../src/threat-model/review-area'
-import { reviewArea, writeFormatted, type ReviewIO } from './review-area'
+import { localDate, reviewArea, writeFormatted, type ReviewIO } from './review-area'
 
 const realCatalogue = readFileSync(
   new URL('../threat-model/tuf-threat-model.json', import.meta.url),
@@ -113,5 +113,25 @@ describe('writeFormatted temp file', () => {
     expect(readFileSync(sibling, 'utf8')).toBe('someone else')
     expect(readFileSync(file, 'utf8')).toBe('new')
     expect(readdirSync(dir).sort()).toEqual(['tuf-threat-model.json', 'tuf-threat-model.tmp.json'])
+  })
+})
+
+describe('writeFormatted file mode', () => {
+  it('keeps the original permissions', () => {
+    chmodSync(file, 0o664)
+    writeFormatted(file, 'new', () => {})
+    expect(statSync(file).mode & 0o777).toBe(0o664)
+  })
+})
+
+describe('localDate', () => {
+  it('uses the local calendar date', () => {
+    const saved = process.env.TZ
+    process.env.TZ = 'Pacific/Auckland'
+    try {
+      expect(localDate(new Date(Date.UTC(2026, 11, 7, 12, 0)))).toBe('2026-12-08')
+    } finally {
+      process.env.TZ = saved
+    }
   })
 })

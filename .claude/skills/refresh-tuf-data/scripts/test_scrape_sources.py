@@ -895,5 +895,20 @@ class CheckCatalogueTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["cat.json", "cat.tmp.json"])
 
 
+    def test_writing_hashes_to_file_keeps_its_permissions(self):
+        import contextlib
+        import io
+        import json
+        import os
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat.json"
+            path.write_text(json.dumps(self.catalogue(self.spec_citation())))
+            os.chmod(path, 0o644)
+            with contextlib.redirect_stderr(io.StringIO()):
+                write_catalogue_hashes_to_file(path, self.SPEC, self.TAPS, Path(tmp), run=lambda *a, **k: None)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

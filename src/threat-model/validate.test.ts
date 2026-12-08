@@ -400,3 +400,19 @@ describe('schema.json', () => {
     for (const p of patterns) expect(p).toBe(re.source)
   })
 })
+
+describe('unknown properties', () => {
+  it.each([
+    ['top level', (m: Record<string, unknown>) => (m.extra = 1), /^extra|\.extra/],
+    ['threat', (m: Record<string, unknown>) => ((m.threats as Array<Record<string, unknown>>)[0].titel = 'x'), /threats\[0\]\.titel/],
+    ['citation', (m: Record<string, unknown>) => ((m.threats as Array<Record<string, unknown>>)[0].source = [{ ...cite, tap: 8 }]), /threats\[0\]\.source\[0\]\.tap/],
+    ['attack path step', (m: Record<string, unknown>) => (((m.attackPaths as Array<Record<string, unknown>>)[0].steps as Array<Record<string, unknown>>)[0].blockBy = []), /steps\[0\]\.blockBy/],
+    ['review', (m: Record<string, unknown>) => ((m.invariants as Array<Record<string, unknown>>)[0].review = { state: 'unreviewed', by: 'x' }), /invariants\[0\]\.review\.by/],
+    ['checkGuidance', (m: Record<string, unknown>) => (((m.invariants as Array<Record<string, unknown>>)[0].checkGuidance as Record<string, unknown>).hint = 'x'), /checkGuidance\.hint/],
+  ])('rejects an unknown property on %s', (_name, mutate, where) => {
+    const m = minimalModel()
+    mutate(m)
+    expect(() => validateThreatModel(m)).toThrow(where)
+    expect(() => validateThreatModel(m)).toThrow(/unknown property/)
+  })
+})

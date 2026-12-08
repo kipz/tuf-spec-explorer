@@ -872,6 +872,8 @@ def write_catalogue_hashes_to_file(
     fd, name = tempfile.mkstemp(prefix=catalogue_path.stem + ".", suffix=".tmp.json", dir=catalogue_path.parent)
     tmp = Path(name)
     try:
+        # mkstemp creates the file 0600; keep the catalogue's own permissions.
+        os.chmod(tmp, catalogue_path.stat().st_mode & 0o777)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
         # Logs go to stderr so --json output on stdout stays parseable.

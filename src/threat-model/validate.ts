@@ -54,6 +54,14 @@ function obj(raw: unknown, path: string): Record<string, unknown> {
   return raw
 }
 
+// schema.json sets additionalProperties: false; checking input keys against the built object catches typos the same way.
+function exact<T extends object>(o: Record<string, unknown>, path: string, out: T): T {
+  for (const key of Object.keys(o)) {
+    if (!(key in out)) throw new ValidationError(path ? `${path}.${key}` : key, 'unknown property')
+  }
+  return out
+}
+
 function stringArray(o: Record<string, unknown>, path: string, key: string): string[] {
   return requireArray(o, path, key).map((v, i) => {
     if (!isString(v)) throw new ValidationError(`${path}.${key}[${i}]`, 'expected string')
@@ -93,11 +101,11 @@ function requireId(o: Record<string, unknown>, path: string, re: RegExp): string
 function validateReview(raw: unknown, path: string): ReviewStatus {
   const o = obj(raw, path)
   const state = requireOneOf(o, path, 'state', ['unreviewed', 'reviewed', 'disputed'] as const)
-  if (state === 'unreviewed') return { state }
-  if (state === 'disputed') return { state, note: requireString(o, path, 'note') }
+  if (state === 'unreviewed') return exact(o, path, { state })
+  if (state === 'disputed') return exact(o, path, { state, note: requireString(o, path, 'note') })
   const date = requireString(o, path, 'date')
   if (!DATE_RE.test(date)) throw new ValidationError(`${path}.date`, `expected YYYY-MM-DD, got "${date}"`)
-  return { state, by: requireString(o, path, 'by'), date }
+  return exact(o, path, { state, by: requireString(o, path, 'by'), date })
 }
 
 function validateCitation(raw: unknown, path: string): Citation {
@@ -110,8 +118,8 @@ function validateCitation(raw: unknown, path: string): Citation {
     if (!HASH_RE.test(hash)) throw new ValidationError(`${path}.hash`, 'expected 64 lowercase hex characters')
   }
   const withHash = hash === undefined ? {} : { hash }
-  if (kind === 'spec') return { kind, anchor: requireString(o, path, 'anchor'), excerpt, ...withHash }
-  return { kind, tap: requireTap(o, path, 'tap'), section: requireString(o, path, 'section'), excerpt, ...withHash }
+  if (kind === 'spec') return exact(o, path, { kind, anchor: requireString(o, path, 'anchor'), excerpt, ...withHash })
+  return exact(o, path, { kind, tap: requireTap(o, path, 'tap'), section: requireString(o, path, 'section'), excerpt, ...withHash })
 }
 
 function sources(o: Record<string, unknown>, path: string): Citation[] {
@@ -122,14 +130,14 @@ function sources(o: Record<string, unknown>, path: string): Citation[] {
 
 function validateAttacker(raw: unknown, path: string): Attacker {
   const o = obj(raw, path)
-  return {
+  return exact(o, path, {
     id: requireId(o, path, ATTACKER_ID_RE),
     name: requireString(o, path, 'name'),
     capabilities: stringArray(o, path, 'capabilities'),
     assumedNot: stringArray(o, path, 'assumedNot'),
     source: sources(o, path),
     review: validateReview(requireField(o, path, 'review'), `${path}.review`),
-  }
+  })
 }
 
 function validateThreat(raw: unknown, path: string): Threat {
@@ -145,12 +153,12 @@ function validateThreat(raw: unknown, path: string): Threat {
   if ('specAttack' in o) threat.specAttack = requireString(o, path, 'specAttack')
   const introducedBy = optionalTaps(o, path, 'introducedBy')
   if (introducedBy) threat.introducedBy = introducedBy
-  return threat
+  return exact(o, path, threat)
 }
 
 function validateAttackPath(raw: unknown, path: string): AttackPath {
   const o = obj(raw, path)
-  return {
+  return exact(o, path, {
     id: requireId(o, path, PATH_ID_RE),
     threat: requireString(o, path, 'threat'),
     attacker: requireString(o, path, 'attacker'),
@@ -158,10 +166,10 @@ function validateAttackPath(raw: unknown, path: string): AttackPath {
     steps: requireArray(o, path, 'steps').map((s, i) => {
       const sp = `${path}.steps[${i}]`
       const so = obj(s, sp)
-      return { text: requireString(so, sp, 'text'), blockedBy: stringArray(so, sp, 'blockedBy') }
+      return exact(so, sp, { text: requireString(so, sp, 'text'), blockedBy: stringArray(so, sp, 'blockedBy') })
     }),
     review: validateReview(requireField(o, path, 'review'), `${path}.review`),
-  }
+  })
 }
 
 function validateInvariant(raw: unknown, path: string): Invariant {
@@ -181,7 +189,10 @@ function validateInvariant(raw: unknown, path: string): Invariant {
     threats: stringArray(o, path, 'threats'),
     source: sources(o, path),
     constraints: stringArray(o, path, 'constraints'),
-    checkGuidance: { violation: requireString(guidance, gp, 'violation'), evidence: requireString(guidance, gp, 'evidence') },
+    checkGuidance: exact(guidance, gp, {
+      violation: requireString(guidance, gp, 'violation'),
+      evidence: requireString(guidance, gp, 'evidence'),
+    }),
     review: validateReview(requireField(o, path, 'review'), `${path}.review`),
   }
   if (inv.scope.length === 0) throw new ValidationError(`${path}.scope`, 'must not be empty')
@@ -189,16 +200,16 @@ function validateInvariant(raw: unknown, path: string): Invariant {
     inv.examples = requireArray(o, path, 'examples').map((e, i) => {
       const ep = `${path}.examples[${i}]`
       const eo = obj(e, ep)
-      return {
+      return exact(eo, ep, {
         kind: requireOneOf(eo, ep, 'kind', EXAMPLE_KINDS),
         ref: requireString(eo, ep, 'ref'),
         note: requireString(eo, ep, 'note'),
-      }
+      })
     })
   }
   const introducedBy = optionalTaps(o, path, 'introducedBy')
   if (introducedBy) inv.introducedBy = introducedBy
-  return inv
+  return exact(o, path, inv)
 }
 
 function validateEffect(raw: unknown, path: string): Effect {
@@ -213,13 +224,13 @@ function validateEffect(raw: unknown, path: string): Effect {
   }
   const kind = requireOneOf(o, path, 'kind', ['invariant', 'threat'] as const)
   if (kind === 'threat') {
-    return { ...base, kind, type: requireOneOf(o, path, 'type', THREAT_EFFECT_TYPES) }
+    return exact(o, path, { ...base, kind, type: requireOneOf(o, path, 'type', THREAT_EFFECT_TYPES) })
   }
   const type = requireOneOf(o, path, 'type', INVARIANT_EFFECT_TYPES)
   const effect: Effect = { ...base, kind, type }
   if (type === 'relaxed') effect.statement = requireString(o, path, 'statement')
   if (type === 'replaced') effect.replacedBy = requireString(o, path, 'replacedBy')
-  return effect
+  return exact(o, path, effect)
 }
 
 function list<T>(o: Record<string, unknown>, key: string, fn: (raw: unknown, path: string) => T): T[] {
@@ -229,7 +240,7 @@ function list<T>(o: Record<string, unknown>, key: string, fn: (raw: unknown, pat
 export function validateThreatModel(input: unknown): ThreatModel {
   const o = obj(input, 'threatModel')
   if (o.formatVersion !== 1) throw new ValidationError('formatVersion', 'expected 1')
-  return {
+  return exact(o, '', {
     formatVersion: 1,
     specVersion: requireString(o, '', 'specVersion'),
     tapsCommit: requireString(o, '', 'tapsCommit'),
@@ -241,9 +252,9 @@ export function validateThreatModel(input: unknown): ThreatModel {
     effects: list(o, 'effects', validateEffect),
     noEffectTaps: list(o, 'noEffectTaps', (raw, path) => {
       const n = obj(raw, path)
-      return { tap: requireTap(n, path, 'tap'), reason: requireString(n, path, 'reason') }
+      return exact(n, path, { tap: requireTap(n, path, 'tap'), reason: requireString(n, path, 'reason') })
     }),
-  }
+  })
 }
 
 export function crossCheckThreatModel(model: ThreatModel): string[] {

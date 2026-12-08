@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'child_process'
 import { randomBytes } from 'crypto'
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
+import { chmodSync, existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import { validateThreatModel } from '../src/threat-model/validate'
@@ -52,7 +52,7 @@ function change(args: string[], model: ThreatModel): { model: ThreatModel; done:
   if (!area || area.startsWith('--') || !by) throw new UsageError(usage)
   if (!model.invariants.some(i => i.id.startsWith(`INV-${area}-`)))
     throw new UsageError(`No invariants in area ${area}.`)
-  const date = new Date().toISOString().slice(0, 10)
+  const date = localDate(new Date())
   const next = applyAreaReview(model, area, by, date)
   const done = [`Marked area ${area} reviewed by ${by} on ${date}.`]
   const unassigned = unassignedEntities(next)
@@ -92,12 +92,19 @@ export function reviewArea(args: string[], io: ReviewIO): number {
   return 0
 }
 
+// The reviewer's own calendar date; toISOString would give the UTC date near midnight.
+export function localDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 // Formatting a sibling temp file and renaming it means a failed format leaves the catalogue as it was.
 export function writeFormatted(target: string, text: string, format: (tmp: string) => void): void {
   // A random name created with 'wx' cannot clobber a sibling or another run's temp file.
   const tmp = `${target.replace(/\.json$/, '')}.${randomBytes(6).toString('hex')}.tmp.json`
   try {
     writeFileSync(tmp, text, { flag: 'wx' })
+    if (existsSync(target)) chmodSync(tmp, statSync(target).mode & 0o777)
     format(tmp)
     renameSync(tmp, target)
   } finally {
