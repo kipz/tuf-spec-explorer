@@ -1,6 +1,7 @@
 import type {
   Attacker,
   AttackPath,
+  Effect,
   Invariant,
   InvariantEffect,
   Threat,
@@ -133,7 +134,7 @@ export interface ThreatNeighbourhood {
   attackers: Attacker[]
   paths: AttackPath[]
   invariants: Invariant[]
-  effectsByTap: Map<string, ThreatEffect[]>
+  effectsByTap: Map<string, Effect[]>
 }
 
 export function threatNeighbourhood(
@@ -144,9 +145,13 @@ export function threatNeighbourhood(
   if (!threat) return null
   const paths = model.attackPaths.filter(p => p.threat === threatId)
   const blockers = new Set(paths.flatMap(p => p.steps.flatMap(s => s.blockedBy)))
-  const effectsByTap = new Map<string, ThreatEffect[]>()
+  const invariants = model.invariants.filter(i => blockers.has(i.id) || i.threats.includes(threatId))
+  const invariantIds = new Set(invariants.map(i => i.id))
+  // A TAP that changes one of these invariants changes the threat too, even with no threat effect.
+  const effectsByTap = new Map<string, Effect[]>()
   for (const e of model.effects) {
-    if (e.kind !== 'threat' || e.target !== threatId) continue
+    const relevant = e.kind === 'threat' ? e.target === threatId : invariantIds.has(e.target)
+    if (!relevant) continue
     const key = [...e.taps].sort((a, b) => a - b).join('+')
     effectsByTap.set(key, [...(effectsByTap.get(key) ?? []), e])
   }
@@ -154,7 +159,7 @@ export function threatNeighbourhood(
     threat,
     attackers: model.attackers.filter(a => threat.attackers.includes(a.id)),
     paths,
-    invariants: model.invariants.filter(i => blockers.has(i.id) || i.threats.includes(threatId)),
+    invariants,
     effectsByTap,
   }
 }

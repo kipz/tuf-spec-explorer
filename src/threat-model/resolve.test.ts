@@ -267,6 +267,22 @@ describe('threatNeighbourhood', () => {
     expect(n.invariants.map(i => i.id)).toEqual(['INV-A', 'INV-B'])
   })
 
+  it('includes invariant effects on the threat\'s own invariants under their tap set', () => {
+    const withInv = model({
+      threats: [threat('THR-A')],
+      invariants: [invariant('INV-A'), invariant('INV-B', { threats: ['THR-A'] }), invariant('INV-C')],
+      attackPaths: [path('PATH-A', 'THR-A', ['INV-A'])],
+      effects: [
+        invEffect([13], 'removed', {}, 'INV-A'),
+        invEffect([8], 'relaxed', { statement: 's' }, 'INV-B'),
+        invEffect([16], 'removed', {}, 'INV-C'),
+      ],
+    })
+    const n = threatNeighbourhood(withInv, 'THR-A')!
+    expect([...n.effectsByTap.keys()].sort()).toEqual(['13', '8'])
+    expect(n.effectsByTap.get('13')!.map(e => e.target)).toEqual(['INV-A'])
+  })
+
   it('groups the same tap set together whatever its order', () => {
     const unordered = model({
       threats: [threat('THR-A')],

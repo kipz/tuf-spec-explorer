@@ -211,8 +211,9 @@ export function ThreatDialog({
                   {effects.map(e => (
                     <li key={e.id}>
                       <div className="threat-row-meta">
-                        <span className={`chip effect-${e.type}`}>{e.type}</span>
+                        <span className={`chip ${e.kind === 'invariant' ? 'inv' : 'effect'}-${e.type}`}>{e.type}</span>
                         <span className="threat-id">{e.id}</span>
+                        {e.kind === 'invariant' && <span className="threat-id">on {e.target}</span>}
                         <ReviewBadge review={e.review} />
                       </div>
                       <p>{e.description}</p>

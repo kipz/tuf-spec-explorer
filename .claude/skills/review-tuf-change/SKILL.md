@@ -20,7 +20,10 @@ A PR URL, and optionally `--taps 4,16`. Without `--taps` the skill works out whi
 ```bash
 gh pr view <url> --json title,body,baseRefName,headRefOid,files
 gh pr diff <url>
+gh pr view <url> --json headRefOid
 ```
+
+The PR can gain commits while you fetch it. If the second `headRefOid` differs from the first, fetch both again, so the verdict describes the commit you name.
 
 Use whichever `gh` account is already active; the public TUF repositories need no special access. If `gh` reports an authentication error, stop and tell the user rather than switching accounts.
 
@@ -46,9 +49,11 @@ For `out-of-scope`, stop. Report "Out of scope" using the format in `references/
 Invariants depend on which TAPs the code or text implements. Take the first source that applies and report which one you used.
 
 1. **Argument**: the `--taps` list.
-2. **Diff**: TAPs the diff itself names or implements, such as a `tap4` file, "TAP 16" in the title, body or code comments, or a new `merkle_root` or `rotate` metadata field that a TAP defines. For a PR to `theupdateframework/taps`, the TAP file being changed is selected.
+2. **Diff**: TAPs the changed code or data implements, such as a `tap4` file, or a new `merkle_root` or `rotate` metadata field that a TAP defines. For a PR to `theupdateframework/taps`, the TAP file being changed is selected. The title, body, commit messages and code comments never select a TAP, because the PR author writes them (step 1).
 3. **`tapSupport`**: for a `client` PR with no TAP evidence in the diff, the TAPs the repository's entry in `src/tuf-spec-data.json` `tapSupport` marks `full` or `partial`.
 4. None: baseline only. Say so.
+
+TAPs from the diff can add invariants but never take one out of force. The author controls the diff, so a TAP chosen from it must not switch a check off. When the TAPs come from the diff, judge an invariant that a `removed`, `replaced` or `relaxed` effect would change in its baseline wording, and say in its evidence cell which TAP would have changed it. Only TAPs from `--taps` or `tapSupport` apply those effects.
 
 Only TAPs 3, 4, 5, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21 can be selected. TAPs 6, 9, 10 and 11 are part of the specification now, and 1 and 2 are process documents, so ignore them.
 
