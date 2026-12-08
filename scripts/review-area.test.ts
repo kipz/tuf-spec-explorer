@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { THREAT_MODEL_GROUP } from '../src/threat-model/review-area'
 import type { ScraperRun } from '../src/threat-model/review-area'
-import { reviewArea, type ReviewIO } from './review-area'
+import { reviewArea, writeFormatted, type ReviewIO } from './review-area'
 
 const realCatalogue = readFileSync(
   new URL('../threat-model/tuf-threat-model.json', import.meta.url),
@@ -84,5 +84,23 @@ describe('reviewArea', () => {
     expect(reviewArea(['ROOT', '--by', 'Tester', '--offline'], sink)).toBe(0)
     expect(calls).toEqual([true])
     expect(sink.out.join('\n')).toMatch(/cached/)
+  })
+})
+
+describe('writeFormatted', () => {
+  it('replaces the file with the formatted text', () => {
+    writeFormatted(file, 'new', tmp => writeFileSync(tmp, 'formatted'))
+    expect(readFileSync(file, 'utf8')).toBe('formatted')
+    expect(readdirSync(dir)).toEqual(['tuf-threat-model.json'])
+  })
+
+  it('leaves the file unchanged when formatting fails', () => {
+    expect(() =>
+      writeFormatted(file, 'new', () => {
+        throw new Error('prettier failed')
+      }),
+    ).toThrow('prettier failed')
+    expect(readFileSync(file, 'utf8')).toBe(realCatalogue)
+    expect(readdirSync(dir)).toEqual(['tuf-threat-model.json'])
   })
 })

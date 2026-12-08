@@ -193,7 +193,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^ATK-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
         },
         "name": {
           "type": "string"
@@ -235,7 +236,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^T-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
         },
         "title": {
           "type": "string"
@@ -285,7 +287,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^AP-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
         },
         "threat": {
           "type": "string"
@@ -339,7 +342,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^INV-(ROOT|DELEG|FRESH|REPO)-\\d{2,}$"
         },
         "statement": {
           "type": "string"
@@ -451,7 +455,8 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^EFF-\\d{2,}$"
             },
             "kind": {
               "const": "invariant"
@@ -547,7 +552,8 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^EFF-\\d{2,}$"
             },
             "kind": {
               "const": "threat"

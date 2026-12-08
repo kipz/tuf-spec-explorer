@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process'
-import { readFileSync, writeFileSync } from 'fs'
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import { validateThreatModel } from '../src/threat-model/validate'
@@ -91,12 +91,24 @@ export function reviewArea(args: string[], io: ReviewIO): number {
   return 0
 }
 
+// Formatting a sibling temp file and renaming it means a failed format leaves the catalogue as it was.
+export function writeFormatted(target: string, text: string, format: (tmp: string) => void): void {
+  const tmp = target.replace(/\.json$/, '') + '.tmp.json'
+  try {
+    writeFileSync(tmp, text)
+    format(tmp)
+    renameSync(tmp, target)
+  } finally {
+    rmSync(tmp, { force: true })
+  }
+}
+
 const nodeIO: ReviewIO = {
   read: () => readFileSync(catalogue, 'utf8'),
-  write: text => {
-    writeFileSync(catalogue, text)
-    execFileSync('npx', ['prettier', '--write', catalogue], { cwd: root, stdio: 'ignore' })
-  },
+  write: text =>
+    writeFormatted(catalogue, text, tmp =>
+      execFileSync('npx', ['prettier', '--write', tmp], { cwd: root, stdio: 'ignore' }),
+    ),
   runScraper: offline =>
     spawnSync('python3', [scraper, ...(offline ? ['--offline'] : []), '--json'], {
       cwd: root,

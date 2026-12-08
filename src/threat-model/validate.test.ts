@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { validateThreatModel, crossCheckThreatModel, crossCheckAgainstSpec, checkCompleteness } from './validate'
+import { readFileSync } from 'fs'
+import { validateThreatModel, crossCheckThreatModel, crossCheckAgainstSpec, checkCompleteness, ID_PATTERNS } from './validate'
 import type { SpecData } from '../types'
 import { ValidationError } from '../data/validate'
 import type { ThreatModel } from './types'
@@ -348,5 +349,36 @@ describe('crossCheckAgainstSpec', () => {
 
     const populated = typed({ ...minimalModel(), noEffectTaps: [] })
     expect(crossCheckAgainstSpec(populated, minimalSpec(), anchors).join('\n')).toMatch(/Rollback/)
+  })
+})
+
+describe('integer TAP numbers', () => {
+  it('rejects a fractional TAP in a citation', () => {
+    const m = minimalModel()
+    ;(m.threats as Array<Record<string, unknown>>)[0].source = [
+      { kind: 'tap', tap: 8.5, section: 'Motivation', excerpt: 'e' },
+    ]
+    expect(() => validateThreatModel(m)).toThrow(/threats\[0\]\.source\[0\]\.tap.*integer/)
+  })
+
+  it('rejects a fractional TAP in noEffectTaps', () => {
+    const m = minimalModel()
+    m.noEffectTaps = [{ tap: 1.5, reason: 'r' }]
+    expect(() => validateThreatModel(m)).toThrow(/noEffectTaps\[0\]\.tap.*integer/)
+  })
+})
+
+describe('schema.json', () => {
+  type Def = { properties?: { id?: { pattern?: string } }; oneOf?: Def[] }
+  const schema = JSON.parse(
+    readFileSync(new URL('../../threat-model/schema.json', import.meta.url), 'utf8'),
+  ) as { $defs: Record<string, Def> }
+  const idPatterns = (d: Def): Array<string | undefined> =>
+    d.oneOf ? d.oneOf.flatMap(idPatterns) : [d.properties?.id?.pattern]
+
+  it.each(Object.entries(ID_PATTERNS))('%s id pattern matches the validator', (def, re) => {
+    const patterns = idPatterns(schema.$defs[def])
+    expect(patterns.length).toBeGreaterThan(0)
+    for (const p of patterns) expect(p).toBe(re.source)
   })
 })

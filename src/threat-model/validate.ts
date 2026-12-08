@@ -40,6 +40,15 @@ const INVARIANT_ID_RE = /^INV-(ROOT|DELEG|FRESH|REPO)-\d{2,}$/
 const EFFECT_ID_RE = /^EFF-\d{2,}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
+// Keyed by schema.json $defs name; a test keeps the schema's id patterns in step.
+export const ID_PATTERNS: Record<string, RegExp> = {
+  attacker: ATTACKER_ID_RE,
+  threat: THREAT_ID_RE,
+  attackPath: PATH_ID_RE,
+  invariant: INVARIANT_ID_RE,
+  effect: EFFECT_ID_RE,
+}
+
 function obj(raw: unknown, path: string): Record<string, unknown> {
   if (!isObject(raw)) throw new ValidationError(path, 'expected object')
   return raw
@@ -50,6 +59,12 @@ function stringArray(o: Record<string, unknown>, path: string, key: string): str
     if (!isString(v)) throw new ValidationError(`${path}.${key}[${i}]`, 'expected string')
     return v
   })
+}
+
+function requireTap(o: Record<string, unknown>, path: string, key: string): number {
+  const v = requireNumber(o, path, key)
+  if (!Number.isInteger(v)) throw new ValidationError(`${path}.${key}`, 'expected integer')
+  return v
 }
 
 function tapArray(o: Record<string, unknown>, path: string, key: string, nonEmpty: boolean): number[] {
@@ -96,7 +111,7 @@ function validateCitation(raw: unknown, path: string): Citation {
   }
   const withHash = hash === undefined ? {} : { hash }
   if (kind === 'spec') return { kind, anchor: requireString(o, path, 'anchor'), excerpt, ...withHash }
-  return { kind, tap: requireNumber(o, path, 'tap'), section: requireString(o, path, 'section'), excerpt, ...withHash }
+  return { kind, tap: requireTap(o, path, 'tap'), section: requireString(o, path, 'section'), excerpt, ...withHash }
 }
 
 function sources(o: Record<string, unknown>, path: string): Citation[] {
@@ -226,7 +241,7 @@ export function validateThreatModel(input: unknown): ThreatModel {
     effects: list(o, 'effects', validateEffect),
     noEffectTaps: list(o, 'noEffectTaps', (raw, path) => {
       const n = obj(raw, path)
-      return { tap: requireNumber(n, path, 'tap'), reason: requireString(n, path, 'reason') }
+      return { tap: requireTap(n, path, 'tap'), reason: requireString(n, path, 'reason') }
     }),
   }
 }
