@@ -416,3 +416,38 @@ describe('unknown properties', () => {
     expect(() => validateThreatModel(m)).toThrow(/unknown property/)
   })
 })
+
+describe('schema.json invariant effect fields', () => {
+  type Cond = { if: { properties: { type: { const?: string; enum?: string[] } } }; then: { required?: string[]; not?: { anyOf: Array<{ required: string[] }> } } }
+  const schema = JSON.parse(
+    readFileSync(new URL('../../threat-model/schema.json', import.meta.url), 'utf8'),
+  ) as { $defs: { effect: { oneOf: Array<{ properties: { kind: { const: string } }; allOf?: Cond[] }> } } }
+  const branch = schema.$defs.effect.oneOf.find(b => b.properties.kind.const === 'invariant')!
+  const rules = (type: string) => {
+    const conds = (branch.allOf ?? []).filter(c => {
+      const t = c.if.properties.type
+      return t.const === type || (t.enum ?? []).includes(type)
+    })
+    return {
+      required: conds.flatMap(c => c.then.required ?? []).sort(),
+      forbidden: conds.flatMap(c => (c.then.not?.anyOf ?? []).flatMap(a => a.required)).sort(),
+    }
+  }
+
+  it.each([
+    ['relaxed', ['statement'], ['replacedBy']],
+    ['replaced', ['replacedBy'], ['statement']],
+    ['added', [], ['replacedBy', 'statement']],
+    ['removed', [], ['replacedBy', 'statement']],
+  ])('%s requires %j and forbids %j, as the validator does', (type, required, forbidden) => {
+    expect(rules(type)).toEqual({ required, forbidden })
+  })
+
+  it.each(['added', 'removed', 'replaced'])('the validator rejects statement on a %s effect', type => {
+    const m = minimalModel()
+    m.effects = [
+      { id: 'EFF-01', kind: 'invariant', type, target: 'INV-ROOT-01', taps: [8], description: 'd', statement: 's', ...(type === 'replaced' ? { replacedBy: 'INV-ROOT-01' } : {}), source: [cite], review: unreviewed },
+    ]
+    expect(() => validateThreatModel(m)).toThrow(/statement.*unknown property/)
+  })
+})

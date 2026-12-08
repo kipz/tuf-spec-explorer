@@ -526,7 +526,16 @@
               "then": {
                 "required": [
                   "statement"
-                ]
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "replacedBy"
+                      ]
+                    }
+                  ]
+                }
               }
             },
             {
@@ -543,7 +552,47 @@
               "then": {
                 "required": [
                   "replacedBy"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "statement"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "added",
+                      "removed"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
                 ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "replacedBy"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "statement"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]
