@@ -17,9 +17,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -866,9 +868,12 @@ def write_catalogue_hashes_to_file(
     catalogue = json.loads(catalogue_path.read_text())
     hashed = write_catalogue_hashes(catalogue, spec_sections, tap_sections)
     # Format a sibling temp file and rename it, so a Prettier failure leaves the catalogue as it was.
-    tmp = catalogue_path.with_name(catalogue_path.stem + ".tmp.json")
+    # mkstemp creates a unique file exclusively, so a sibling or a concurrent run's temp file is never clobbered.
+    fd, name = tempfile.mkstemp(prefix=catalogue_path.stem + ".", suffix=".tmp.json", dir=catalogue_path.parent)
+    tmp = Path(name)
     try:
-        tmp.write_text(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(catalogue, indent=2, ensure_ascii=False) + "\n")
         # Logs go to stderr so --json output on stdout stays parseable.
         run(["npx", "prettier", "--write", str(tmp)], check=True, cwd=repo_root, stdout=sys.stderr)
         tmp.replace(catalogue_path)

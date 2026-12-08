@@ -319,6 +319,24 @@ describe('crossCheckAgainstSpec', () => {
     expect(crossCheckAgainstSpec(typed(m), minimalSpec(), anchors).join('\n')).toMatch(/Teleport/)
   })
 
+  it('noEffectTaps may name incorporated TAPs but not unknown ones', () => {
+    const m = coveredModel()
+    m.noEffectTaps = [...(m.noEffectTaps as unknown[]), { tap: 9, reason: 'r' }, { tap: 99, reason: 'r' }]
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors)
+    expect(msgs).toEqual([expect.stringMatching(/noEffectTaps.*TAP 99.*not a TAP/)])
+  })
+
+  it('noEffectTaps rejects duplicates and TAPs that have effects', () => {
+    const m = coveredModel()
+    m.effects = [
+      { id: 'EFF-01', kind: 'invariant', type: 'removed', target: 'INV-ROOT-01', taps: [8], description: 'd', source: [cite], review: unreviewed },
+    ]
+    m.noEffectTaps = [...(m.noEffectTaps as unknown[]), { tap: 9, reason: 'r' }, { tap: 9, reason: 'again' }]
+    const msgs = crossCheckAgainstSpec(typed(m), minimalSpec(), anchors).join('\n')
+    expect(msgs).toMatch(/noEffectTaps.*TAP 9.*more than once/)
+    expect(msgs).toMatch(/noEffectTaps.*TAP 8.*has effects/)
+  })
+
   it('every toggleable tap has an effect or a noEffectTaps entry', () => {
     const m = coveredModel()
     m.noEffectTaps = [{ tap: 8, reason: 'none' }]

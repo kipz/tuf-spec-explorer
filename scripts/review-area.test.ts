@@ -104,3 +104,14 @@ describe('writeFormatted', () => {
     expect(readdirSync(dir)).toEqual(['tuf-threat-model.json'])
   })
 })
+
+describe('writeFormatted temp file', () => {
+  it('never touches an existing sibling file', () => {
+    const sibling = join(dir, 'tuf-threat-model.tmp.json')
+    writeFileSync(sibling, 'someone else')
+    writeFormatted(file, 'new', () => {})
+    expect(readFileSync(sibling, 'utf8')).toBe('someone else')
+    expect(readFileSync(file, 'utf8')).toBe('new')
+    expect(readdirSync(dir).sort()).toEqual(['tuf-threat-model.json', 'tuf-threat-model.tmp.json'])
+  })
+})

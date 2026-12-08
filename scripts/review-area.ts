@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process'
+import { randomBytes } from 'crypto'
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
@@ -93,9 +94,10 @@ export function reviewArea(args: string[], io: ReviewIO): number {
 
 // Formatting a sibling temp file and renaming it means a failed format leaves the catalogue as it was.
 export function writeFormatted(target: string, text: string, format: (tmp: string) => void): void {
-  const tmp = target.replace(/\.json$/, '') + '.tmp.json'
+  // A random name created with 'wx' cannot clobber a sibling or another run's temp file.
+  const tmp = `${target.replace(/\.json$/, '')}.${randomBytes(6).toString('hex')}.tmp.json`
   try {
-    writeFileSync(tmp, text)
+    writeFileSync(tmp, text, { flag: 'wx' })
     format(tmp)
     renameSync(tmp, target)
   } finally {

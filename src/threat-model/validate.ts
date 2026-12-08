@@ -391,6 +391,16 @@ export function crossCheckAgainstSpec(model: ThreatModel, spec: SpecData, specAn
     }
   }
 
+  const knownTaps = new Set([...toggleable, ...spec.incorporatedTaps.map(t => t.tap), ...spec.processTaps.map(t => t.tap)])
+  const effectTaps = new Set(model.effects.flatMap(e => e.taps))
+  const declared = new Set<number>()
+  for (const { tap } of model.noEffectTaps) {
+    if (!knownTaps.has(tap)) msgs.push(`noEffectTaps: TAP ${tap} is not a TAP in the spec data`)
+    if (declared.has(tap)) msgs.push(`noEffectTaps: TAP ${tap} is listed more than once`)
+    if (effectTaps.has(tap)) msgs.push(`noEffectTaps: TAP ${tap} has effects, so it cannot be listed as having none`)
+    declared.add(tap)
+  }
+
   const constraintIds = new Set(Object.values(spec.spec.constraints).map(c => c.id))
   for (const tap of spec.taps) {
     for (const change of tap.constraintChanges) constraintIds.add(change.constraintId)

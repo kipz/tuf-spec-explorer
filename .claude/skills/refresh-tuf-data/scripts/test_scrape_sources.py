@@ -879,5 +879,21 @@ class CheckCatalogueTests(unittest.TestCase):
             self.assertEqual([p.name for p in Path(tmp).iterdir()], ["cat.json"])
 
 
+    def test_writing_hashes_to_file_never_touches_an_existing_sibling(self):
+        import contextlib
+        import io
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat.json"
+            path.write_text(json.dumps(self.catalogue(self.spec_citation())))
+            sibling = Path(tmp) / "cat.tmp.json"
+            sibling.write_text("someone else")
+            with contextlib.redirect_stderr(io.StringIO()):
+                write_catalogue_hashes_to_file(path, self.SPEC, self.TAPS, Path(tmp), run=lambda *a, **k: None)
+            self.assertEqual(sibling.read_text(), "someone else")
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["cat.json", "cat.tmp.json"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
